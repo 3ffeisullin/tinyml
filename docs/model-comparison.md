@@ -3,6 +3,11 @@
 Plan written 2026-11-26; to run after the demo (Friday 2026-12-04). Results will go in
 `reports/model_comparison.md` as one table.
 
+**Status (2026-11-28):** C0–C3, C2b and C2c done on 78 subjects (`reports/model_comparison.md`), with the
+device costs and parity measured on the XIAO. The decision rule picks **C2c, the stateful GRU** (macro F1
+0.724 vs C0 0.685); runner-up C2b, the streaming TCN (0.713, exact on the board). No change before the demo.
+Still to run, after the demo: C4. Arena estimates from the laptop were 4–15× too high; measure on the board.
+
 Why: only two model kinds have been tried so far, a random forest and one small dense network on our
 30 epoch features (int8 macro F1 0.707). Published single-channel Fpz-Cz models report macro F1 of about
 0.77–0.82 on Sleep-EDF, but most of them see the whole night (future epochs too) and use 20-fold tests
@@ -29,9 +34,12 @@ In this order:
 | ID | Candidate | Notes |
 |---|---|---|
 | C0 | Current int8 dense net (baseline) | 20 and 78 subjects |
+| C0-tuned | Same architecture family, tuned | Hidden sizes 16/8, 32/16, 64/32 × class weights none / inverse-sqrt / balanced (9 settings); training epochs by early stopping. Added 2026-11-28 |
 | C1 | C0 plus stage-transition smoothing | A causal HMM forward pass over the net's outputs; transition matrix learned on the training folds |
 | C2 | Longer context | A small GRU or 1D temporal convolution over the last 10–20 epochs of the 30 features |
 | C3 | LightGBM on the same input as C0 | Tabular baseline; record its size |
+| C2b | Streaming TCN that fits | **Done 2026-11-28:** dilations 1, 2, 4 (15-epoch receptive field) run as a step model with the earlier layers' outputs as state; 0.713, exact on the XIAO. Plan:  C2's temporal convolution (last 10 epochs), made to fit REQ-ML-04: fewer filters (e.g. 16/24) or a streaming form that keeps the earlier epochs' intermediate outputs and computes only the newest step per epoch (smaller arena and time); optionally with C1's HMM smoothing on top. Added 2026-11-28 after the C0–C3 run: C2-10 had the best macro F1 (0.716) but needed a 35.8 KB arena |
+| C2c | Small stateful GRU | **Done 2026-11-28:** 16–48 units, chosen per fold; 0.724, the decision rule's pick; 99.9 % stage agreement on the XIAO over a whole night. Plan:  One GRU step per epoch over the 30 features (hidden state carries the history; no epoch buffer), about 10–20 K parameters; int8 with per-tensor scales, or the GRU step written as dense ops if TFLM lacks a stateful kernel; optionally with HMM smoothing. Added 2026-11-28: the C2 plan allowed a GRU, only the TCN was run |
 | C4 | One compact raw-EEG network | LWSleepNet or NanoSleep class, about 180–350 K parameters, on the 30 s raw epoch, made causal. Report whether its int8 version fits the XIAO's PSRAM, and its time per epoch |
 
 ## c) Decision rule

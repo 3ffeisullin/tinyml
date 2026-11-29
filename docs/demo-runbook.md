@@ -133,6 +133,18 @@ Numbers: 6.3 KB model, 224 µs per inference, 956-byte arena; board = PC on 100 
 macro F1 0.707. Next: overnight recordings next to the ring (phase D), deep-sleep features, the hub
 (InfluxDB/Grafana) after the demo.
 
+## Likely questions
+
+- **"Is this the best model?"** Not quite, and we know by how much. A comparison on all 78 Sleep-EDF
+  subjects (153 nights, same causal protocol for every candidate, `reports/model_comparison.md`) found a
+  small GRU that scores macro F1 **0.724** against **0.685** for today's model on that harder set, and it
+  runs on this board (2.8 KB arena, ~2 ms per epoch, the board's stage equals the laptop's on 99.9 % of a
+  held-out night). It goes in **after** the demo: changing the firmware three days before isn't worth the risk.
+- **"Why is deep sleep still ~25 min off per night?"** No model fixed it: across every candidate the best
+  is ~23 min per night. The error comes from the features and from scaling each night on its own
+  (`reports/deep_sleep_scale_ablation.md`), not from the model, so calibrated slow-wave features
+  (REQ-FEAT-12) are next.
+
 ## When something goes wrong
 
 | Symptom | Do this |

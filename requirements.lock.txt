@@ -34,6 +34,7 @@ keyring==25.7.0
 kiwisolver==1.5.1
 lazy-loader==0.6
 libclang==18.1.1
+lightgbm==4.7.0
 markdown-it-py==4.2.0
 MarkupSafe==3.0.4
 matplotlib-inline==0.2.2

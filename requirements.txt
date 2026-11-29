@@ -3,6 +3,7 @@ tensorflow>=2.21
 numpy
 scipy
 scikit-learn
+lightgbm     # scripts/model_comparison.py candidate C3 (REQ-ML-07)
 pandas
 matplotlib
 mne          # EEG loading, filtering, epoching (EDF/BDF/FIF, public datasets)

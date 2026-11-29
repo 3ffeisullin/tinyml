@@ -18,3 +18,7 @@ data/cache/
 secrets/
 # Oura data pulled by hub/oura_app (raw downloads, never commit; screenshots in reports/ may be committed)
 data/oura/
+
+# generated device-bench headers (scripts/make_model_bench.py, scripts/make_step_replay.py); large, rebuilt from data/
+firmware/model_bench/bench_models.h
+firmware/step_replay/step_replay.h
