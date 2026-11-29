@@ -77,3 +77,41 @@ def to_int8_per_tensor(model, representative: np.ndarray) -> bytes:
     conv._experimental_disable_per_channel = True
     conv._experimental_disable_per_channel_quantization_for_dense_layers = True
     return conv.convert()
+
+
+def sequence_chunks(night_lengths, length: int, burn_in: int):
+    """Training chunks for sequence models (candidates C2b, C2c) over nights stored back to back.
+
+    Returns (index [n_chunks, length], weight [n_chunks, length]). Each night is cut into chunks of
+    `length` epochs whose scored parts tile the night exactly once. A chunk that starts after the
+    night's start carries `burn_in` earlier epochs of the same night as context with weight 0, so a
+    causal model sees history before every scored epoch, as it would when run through the night.
+    Chunks shorter than `length` (the end of a night) are padded by repeating their last epoch with
+    weight 0.
+    """
+    if not 0 <= burn_in < length:
+        raise ValueError("need 0 <= burn_in < length")
+    idx, w = [], []
+    off = 0
+    for n in night_lengths:
+        t = 0
+        while t < n:
+            first = t == 0
+            lo = 0 if first else t - burn_in
+            hi = min(lo + length, n)
+            rows = np.arange(lo, hi)
+            wt = np.ones(len(rows))
+            if not first:
+                wt[:burn_in] = 0.0
+            pad = length - len(rows)
+            idx.append(np.concatenate([rows, np.full(pad, rows[-1])]) + off)
+            w.append(np.concatenate([wt, np.zeros(pad)]))
+            t = hi
+        off += n
+    return np.array(idx, dtype=np.int64), np.array(w, dtype=np.float32)
+
+
+def tcn_taps(dilations, kernel: int = 3) -> list:
+    """For a causal dilated TCN run one epoch at a time: per layer, the delays (in epochs) of the
+    previous layer's outputs it reads, oldest first, e.g. [[2, 1, 0], [4, 2, 0], [8, 4, 0]]."""
+    return [[(kernel - 1 - k) * d for k in range(kernel)] for d in dilations]

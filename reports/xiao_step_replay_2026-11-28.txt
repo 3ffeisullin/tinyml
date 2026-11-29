@@ -1,0 +1,12 @@
+# XIAO ESP32-S3 full-night replay of the step models C2b and C2c (REQ-ML-07, REQ-ML-04), 2026-11-28
+# firmware/step_replay (step_replay.h from scripts/make_step_replay.py): fold-0/seed-0 int8 models from the
+# comparison, held-out night SC02n1, state kept on the board (ring buffers / hidden vector), MicroMutableOpResolver
+# with 8 ops. COM5, USB from the laptop, no electrodes. Captured by pyserial after sending 'R'.
+=== step_replay: one held-out night, 1025 epochs ===
+MODEL C2b streaming TCN step, 32 filters
+  arena used 2212 bytes
+  RESULT C2b: stages = laptop 1025/1025 (100.00 %), probabilities identical 995/1025, accuracy vs experts 0.767, mean 690 us/epoch, max 1193 us
+MODEL C2c GRU step, 48 units
+  arena used 2824 bytes
+  RESULT C2c: stages = laptop 1024/1025 (99.90 %), probabilities identical 615/1025, accuracy vs experts 0.800, mean 2153 us/epoch, max 2837 us
+REPLAY DONE

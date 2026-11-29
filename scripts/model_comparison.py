@@ -1,4 +1,4 @@
-"""Model comparison C0-C3 under one protocol (REQ-ML-07, docs/model-comparison.md).
+"""Model comparison C0-C3, C2b, C2c under one protocol (REQ-ML-07, docs/model-comparison.md).
 
 Data sets (feature caches in git-ignored data/cache/sleep_edf/, built by the `features` step):
   * "78": every Sleep-EDF Sleep Cassette subject with Fpz-Cz, both nights where they exist;
@@ -432,6 +432,330 @@ def run_c3(d, set_name):
           "note": "float inputs; P_int8 holds LightGBM's probabilities (no int8 conversion)"})
 
 
+# ---------------------------------------------------------------- C2b / C2c: run one epoch at a time
+# Both are trained as sequence models over chunks of each night, then exported as a *step* model: one
+# 30-second epoch in, the stage probabilities and the new state out. The firmware keeps the state
+# (TCN: the earlier layers' recent outputs; GRU: the hidden vector) between epochs, so the device needs
+# no window of past epochs and runs a few dense layers per epoch. The int8 step model is run epoch by
+# epoch through every test night with its state fed back, as the firmware would.
+TCN_DILATIONS = [1, 2, 4]            # receptive field 1 + 2 * (1 + 2 + 4) = 15 epochs
+SEQ_LEN, SEQ_BURN = 96, 16           # training chunks: 96 epochs, the first 16 as unscored context
+SEQ_FIT = {"batch": 32, "patience": 5, "max_epochs": 80}
+C2B_GRID = [{"filters": f, "cw": c} for f, c in itertools.product([16, 32], ["none", "inv-sqrt", "balanced"])]
+C2C_GRID = [{"units": u, "cw": c} for u, c in itertools.product([16, 32, 48], ["inv-sqrt", "balanced"])]
+
+
+def night_spans(d, rows):
+    """(start, end) of every night in `rows` (rows hold whole nights)."""
+    out = []
+    for n in np.unique(d["night"][rows]):
+        r = np.flatnonzero(d["night"] == n)
+        out.append((int(r[0]), int(r[-1]) + 1))
+    return out
+
+
+def seq_data(d, rows, cw_vec=None):
+    idx, w = [], []
+    for s, e in night_spans(d, rows):
+        i, wt = cmp.sequence_chunks([e - s], SEQ_LEN, SEQ_BURN)
+        idx.append(i + s)
+        w.append(wt)
+    idx, w = np.vstack(idx), np.vstack(w)
+    y = d["y"][idx]
+    if cw_vec is not None:
+        w = w * cw_vec[y]
+    return d["z30"][idx], y, w.astype(np.float32)
+
+
+def build_seq(kind, st, dropout=0.2):
+    import tensorflow as tf
+    L = tf.keras.layers
+    inp = tf.keras.Input((None, sm.N_FEATURES))
+    h = inp
+    if kind == "C2b":
+        for dil in TCN_DILATIONS:
+            h = L.Conv1D(st["filters"], 3, dilation_rate=dil, padding="causal", activation="relu",
+                         name=f"conv{dil}")(h)
+            h = L.Dropout(dropout)(h)
+    else:
+        h = L.GRU(st["units"], return_sequences=True, name="gru")(h)
+        h = L.Dropout(dropout)(h)
+    m = tf.keras.Model(inp, L.Dense(5, activation="softmax", name="head")(h))
+    m.compile(tf.keras.optimizers.Adam(2e-3), "sparse_categorical_crossentropy")
+    return m
+
+
+def fit_seq(kind, st, d, rows, seed):
+    """Train on chunks of the nights in `rows`; early stopping on 3 of their subjects (as fit_net)."""
+    import tensorflow as tf
+    rng = np.random.default_rng(seed)
+    tf.keras.utils.set_random_seed(int(rng.integers(1 << 30)))
+    g = d["subject"][rows]
+    val = np.isin(g, rng.choice(np.unique(g), 3, replace=False))
+    cwd = class_weight(d["y"][rows[~val]], st["cw"])
+    cw_vec = None if cwd is None else np.array([cwd[i] for i in range(5)], np.float32)
+    Xt, Yt, Wt = seq_data(d, rows[~val], cw_vec)
+    Xv, Yv, Wv = seq_data(d, rows[val])
+    model = build_seq(kind, st)
+    es = tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=SEQ_FIT["patience"],
+                                          restore_best_weights=True)
+    h = model.fit(Xt, Yt, sample_weight=Wt, validation_data=(Xv, Yv, Wv), epochs=SEQ_FIT["max_epochs"],
+                  batch_size=SEQ_FIT["batch"], verbose=0, callbacks=[es])
+    return model, int(np.argmin(h.history["val_loss"]) + 1)
+
+
+def seq_predict(model, d, rows):
+    """Float probabilities, each night run from its start (causal: equals running it epoch by epoch)."""
+    out = np.zeros((len(d["y"]), 5), np.float32)
+    for s, e in night_spans(d, rows):
+        out[s:e] = np.asarray(model(d["z30"][s:e][None], training=False))[0]
+    return out[rows]
+
+
+def step_model(kind, seq):
+    """Keras step model carrying the trained weights; returns (model, info with input names)."""
+    import tensorflow as tf
+    L = tf.keras.layers
+    nf = sm.N_FEATURES
+    if kind == "C2b":
+        f = seq.get_layer("conv1").filters
+        assert cmp.tcn_taps(TCN_DILATIONS) == [[2, 1, 0], [4, 2, 0], [8, 4, 0]]
+        # inputs: x at t-2, t-1, t; layer-1 outputs at t-4, t-2; layer-2 outputs at t-8, t-4
+        names = ["s0_x2", "s1_x1", "s2_x0", "s3_a4", "s4_a2", "s5_b8", "s6_b4"]
+        shapes = [nf, nf, nf, f, f, f, f]
+        ins = [tf.keras.Input((n,), name=nm) for nm, n in zip(names, shapes)]
+        prev = [ins[0], ins[1], ins[2]]
+        hist = [(ins[3], ins[4]), (ins[5], ins[6])]
+        outs, y = [], None
+        for li, dil in enumerate(TCN_DILATIONS):
+            k, b = seq.get_layer(f"conv{dil}").get_weights()
+            dense = L.Dense(f, activation="relu", name=f"step_conv{dil}")
+            y = dense(L.Concatenate()(prev))
+            dense.set_weights([k.reshape(-1, f), b])
+            if li < 2:
+                outs.append(y)
+                prev = [hist[li][0], hist[li][1], y]
+        hd = L.Dense(5, activation="softmax", name="step_head")
+        p = hd(y)
+        hd.set_weights(seq.get_layer("head").get_weights())
+        return tf.keras.Model(ins, [p] + outs), {"names": names, "filters": f}
+    gru = seq.get_layer("gru")
+    u = gru.units
+    W, U, b = gru.get_weights()   # kernel [nf, 3u], recurrent [u, 3u], bias [2, 3u]; gates z, r, h
+    x = tf.keras.Input((nf,), name="s0_x")
+    hp = tf.keras.Input((u,), name="s1_h")
+
+    def dn(inp, w, bb, nm):
+        lyr = L.Dense(u, name=nm)
+        o = lyr(inp)
+        lyr.set_weights([w, bb])
+        return o
+    zs, rs, ns = slice(0, u), slice(u, 2 * u), slice(2 * u, 3 * u)
+    z = L.Activation("sigmoid")(L.Add()([dn(x, W[:, zs], b[0, zs], "xz"), dn(hp, U[:, zs], b[1, zs], "hz")]))
+    r = L.Activation("sigmoid")(L.Add()([dn(x, W[:, rs], b[0, rs], "xr"), dn(hp, U[:, rs], b[1, rs], "hr")]))
+    n = L.Activation("tanh")(L.Add()([dn(x, W[:, ns], b[0, ns], "xn"),
+                                      L.Multiply()([r, dn(hp, U[:, ns], b[1, ns], "hn")])]))
+    hn = L.Add()([n, L.Multiply()([z, L.Subtract()([hp, n])])])   # z * h + (1 - z) * n
+    hd = L.Dense(5, activation="softmax", name="step_head")
+    p = hd(hn)
+    hd.set_weights(seq.get_layer("head").get_weights())
+    return tf.keras.Model([x, hp], [p, hn]), {"names": ["s0_x", "s1_h"], "units": u}
+
+
+def run_night(kind, info, z, step):
+    """One night epoch by epoch with the state fed back. step(list of [1, k] inputs) -> outputs."""
+    n = len(z)
+    out = np.zeros((n, 5), np.float32)
+    if kind == "C2b":
+        f = info["filters"]
+        X = np.vstack([np.zeros((2, z.shape[1]), np.float32), z])   # zeros before the night (causal pad)
+        A = np.zeros((n + 4, f), np.float32)                          # layer-1 outputs, A[t + 4] = y1[t]
+        B = np.zeros((n + 8, f), np.float32)                          # layer-2 outputs, B[t + 8] = y2[t]
+        for t in range(n):
+            ins = [X[t], X[t + 1], X[t + 2], A[t], A[t + 2], B[t], B[t + 4]]
+            p, a, bb = step([v[None] for v in ins])
+            out[t], A[t + 4], B[t + 8] = p[0], a[0], bb[0]
+    else:
+        h = np.zeros((1, info["units"]), np.float32)
+        for t in range(n):
+            p, h = step([z[t][None], h])
+            out[t] = p[0]
+    return out
+
+
+def keras_step_fn(ks):
+    return lambda ins: [np.asarray(o) for o in ks(ins, training=False)]
+
+
+def step_reps(kind, info, ks, d, rows, rng, n=1000):
+    """Representative step inputs, recorded while the float step model runs through training nights."""
+    spans = night_spans(d, rows)
+    run = keras_step_fn(ks)
+    samples = []
+    for i in rng.choice(len(spans), min(6, len(spans)), replace=False):
+        s, e = spans[i]
+
+        def step(ins):
+            samples.append([v[0].copy() for v in ins])
+            return run(ins)
+        run_night(kind, info, d["z30"][s:e], step)
+    pick = rng.choice(len(samples), min(n, len(samples)), replace=False)
+    return [np.stack([samples[i][j] for i in pick]).astype(np.float32) for j in range(len(samples[0]))]
+
+
+def step_int8(ks, reps):
+    import tensorflow as tf
+    conv = tf.lite.TFLiteConverter.from_keras_model(ks)
+    conv.optimizations = [tf.lite.Optimize.DEFAULT]
+    names = [t.name for t in ks.inputs]  # the converter orders inputs its own way: feed them by name
+    conv.representative_dataset = lambda: ({nm: r[i][None] for nm, r in zip(names, reps)}
+                                           for i in range(len(reps[0])))
+    conv.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
+    conv.inference_input_type = tf.int8
+    conv.inference_output_type = tf.int8
+    conv._experimental_disable_per_channel = True
+    conv._experimental_disable_per_channel_quantization_for_dense_layers = True
+    return conv.convert()
+
+
+class Int8Step:
+    """The int8 step model in the TFLite interpreter, float in / float out (quantise, run, dequantise),
+    as the firmware would feed its state back. Inputs are mapped by name, outputs by matching them to
+    the float step model on representative inputs."""
+
+    def __init__(self, tfl, ks, names, reps):
+        import tensorflow as tf
+        self.it = tf.lite.Interpreter(model_content=tfl)
+        self.it.allocate_tensors()
+        det = self.it.get_input_details()
+        self.inp = []
+        for nm in names:
+            m = [x for x in det if nm in x["name"]]
+            if len(m) != 1:
+                sys.exit(f"Error: cannot map step input {nm} in {[x['name'] for x in det]}")
+            self.inp.append((m[0]["index"], *m[0]["quantization"]))
+        self.outs = self.it.get_output_details()
+        k = min(200, len(reps[0]))
+        ref = keras_step_fn(ks)([r[:k] for r in reps])
+        raw = [self._raw([r[i:i + 1] for r in reps]) for i in range(k)]
+        got = [np.vstack([x[j] for x in raw]) for j in range(len(self.outs))]
+        self.order, worst = [], 1.0
+        for rf in ref:
+            sc = [np.corrcoef(g.ravel(), rf.ravel())[0, 1] if g.shape == rf.shape else -1.0 for g in got]
+            self.order.append(int(np.argmax(sc)))
+            worst = min(worst, max(sc))
+        if len(set(self.order)) != len(ref) or worst < 0.9:
+            sys.exit(f"Error: int8 step outputs do not match the float step model (worst r {worst:.3f})")
+
+    def _raw(self, ins):
+        for (idx, sc, zp), v in zip(self.inp, ins):
+            self.it.set_tensor(idx, np.clip(np.round(v / sc + zp), -128, 127).astype(np.int8))
+        self.it.invoke()
+        res = []
+        for o in self.outs:
+            sc, zp = o["quantization"]
+            res.append((self.it.get_tensor(o["index"]).astype(np.float32) - zp) * sc)
+        return res
+
+    def __call__(self, ins):
+        r = self._raw(ins)
+        return [r[i] for i in self.order]
+
+
+def run_seq(kind, d, set_name):
+    grid = C2B_GRID if kind == "C2b" else C2C_GRID
+    sp = splits(d, set_name)
+    n, S = len(d["y"]), len(SEEDS)
+    P_int8 = np.zeros((S, n, 5), np.float16)
+    P_float = np.zeros((S, n, 5), np.float16)
+    inner, folds_out, cost, agree = {}, [], None, []
+    t_start = time.time()
+    for k, tr, te, itr, iv in sp:
+        tk = time.time()
+        scores = []
+        for j, st in enumerate(grid):
+            m, _ = fit_seq(kind, st, d, itr, SEED)
+            p = seq_predict(m, d, iv)
+            inner[(k, j)] = p.astype(np.float16)
+            scores.append(macro_f1(d["y"][iv], p.argmax(1)))
+            log(f"  {kind} fold {k} inner {st}: macro F1 {scores[-1]:.3f}")
+        chosen = grid[int(np.argmax(scores))]
+        best_epochs = []
+        for si, seed in enumerate(SEEDS):
+            m, be = fit_seq(kind, chosen, d, tr, seed)
+            best_epochs.append(be)
+            pf = seq_predict(m, d, te)
+            ks, info = step_model(kind, m)
+            if si == 0:  # the float step model must reproduce the sequence model
+                s, e = night_spans(d, te)[0]
+                ps = run_night(kind, info, d["z30"][s:e], keras_step_fn(ks))
+                diff = float(np.abs(ps - seq_predict(m, d, np.arange(s, e))).max())
+                if diff > 1e-3:
+                    sys.exit(f"Error: step model differs from the sequence model ({diff:.2e})")
+            reps = step_reps(kind, info, ks, d, tr, np.random.default_rng(seed))
+            tfl = step_int8(ks, reps)
+            if sm.per_channel_tensors(tfl):
+                sys.exit("Error: per-channel tensors in the int8 model (the XIAO needs per-tensor).")
+            q = Int8Step(tfl, ks, info["names"], reps)
+            pq = np.zeros((n, 5), np.float32)
+            for s, e in night_spans(d, te):
+                pq[s:e] = run_night(kind, info, d["z30"][s:e], q)
+            P_float[si, te], P_int8[si, te] = pf, pq[te]
+            agree.append(float((pf.argmax(1) == pq[te].argmax(1)).mean()))
+            if cost is None:
+                macs = sum(int(np.prod(lyr.get_weights()[0].shape)) for lyr in ks.layers
+                           if lyr.get_weights() and len(lyr.get_weights()[0].shape) == 2)
+                cost = neural_cost(ks, tfl, macs)
+                cost["state_bytes"] = (2 * sm.N_FEATURES + 12 * info["filters"] if kind == "C2b"
+                                       else info["units"])
+                (WORK / set_name).mkdir(parents=True, exist_ok=True)
+                (WORK / set_name / f"{kind}_fold0_seed0.tflite").write_bytes(tfl)
+        folds_out.append({"fold": k, "chosen": chosen, "inner_macro_f1": scores, "best_epochs": best_epochs,
+                          "seconds": round(time.time() - tk)})
+        log(f"{kind} fold {k}: chosen {chosen}, best epochs {best_epochs}, "
+            f"int8 F1 seed0 {macro_f1(d['y'][te], P_int8[0, te].argmax(1)):.3f}, "
+            f"float/int8 agreement {np.mean(agree[-S:]):.3f}, {time.time() - tk:.0f} s")
+    res = {"P_int8": P_int8, "P_float": P_float, "inner": inner, "folds": folds_out, "cost": cost,
+           "agreement": float(np.mean(agree)), "seconds": round(time.time() - t_start)}
+    arch = (f"streaming causal TCN: Conv1D kernel 3, dilations {TCN_DILATIONS} (15-epoch receptive field), "
+            "run as a step model with the earlier layers' outputs kept as state" if kind == "C2b" else
+            "GRU (reset_after) over the 30 features, run as a step model with the hidden vector kept as state")
+    save(kind, set_name, res, {"budget": grid, "architecture": arch,
+                               "training": {**SEQ_FIT, "chunk": SEQ_LEN, "burn_in": SEQ_BURN}})
+
+
+def run_smooth(d, set_name, base):
+    """C1's HMM forward pass over a saved base candidate whose inner-validation outputs are stored."""
+    sp = splits(d, set_name)
+    meta = json.loads((WORK / set_name / f"{base}.json").read_text())
+    npz = np.load(WORK / set_name / f"{base}.npz")
+    P = npz["P_int8"].astype(np.float64)
+    Pc = np.zeros_like(P, dtype=np.float16)
+    folds = []
+    for (k, tr, te, itr, iv), fmeta in zip(sp, meta["folds"]):
+        j = meta["budget"].index(fmeta["chosen"])
+        p_iv = npz[f"inner_{k}_{j}"].astype(np.float64)
+        A_in = cmp.transition_matrix([d["y"][itr][d["night"][itr] == n] for n in np.unique(d["night"][itr])])
+        scores = []
+        for lam in LAMBDAS:
+            pred = np.empty(len(iv), int)
+            for n in np.unique(d["night"][iv]):
+                m = d["night"][iv] == n
+                pred[m] = cmp.hmm_forward(p_iv[m], A_in, lam).argmax(1)
+            scores.append(macro_f1(d["y"][iv], pred))
+        lam = LAMBDAS[int(np.argmax(scores))]
+        A = cmp.transition_matrix([d["y"][tr][d["night"][tr] == n] for n in np.unique(d["night"][tr])])
+        for si in range(P.shape[0]):
+            for n in np.unique(d["night"][te]):
+                rows = te[d["night"][te] == n]
+                Pc[si, rows] = cmp.hmm_forward(P[si, rows], A, lam)
+        folds.append({"fold": k, "strength": lam, "inner_macro_f1": scores, "A": A.round(4).tolist()})
+        log(f"C1 on {base} fold {k}: strength {lam} (inner F1 {max(scores):.3f})")
+    save(f"C1-on-{base}", set_name, {"P_int8": Pc, "folds": folds, "seconds": 0},
+         {"base": base, "budget": LAMBDAS, "cost": {"note": "adds a 5x5 matrix and ~50 multiply-adds "
+                                                     "per epoch to the base model"}})
+
+
 # ---------------------------------------------------------------- report
 def summarise_candidate(d, set_name, cand):
     meta = json.loads((WORK / set_name / f"{cand}.json").read_text())
@@ -471,36 +795,86 @@ def report():
 
 
 
-ORDER = ["C0", "C0-tuned", "C1-on-C0", "C1", "C2-10", "C2-20", "C3"]
+ORDER = ["C0", "C0-tuned", "C1-on-C0", "C1", "C2-10", "C2-20", "C2b", "C1-on-C2b", "C2c", "C1-on-C2c",
+         "C3"]
 LABEL = {"C0": "C0 dense net (deployed settings)", "C0-tuned": "C0-tuned dense net",
          "C1-on-C0": "C1 = C0 + HMM smoothing", "C1": "C1 = C0-tuned + HMM smoothing",
-         "C2-10": "C2 TCN, last 10 epochs", "C2-20": "C2 TCN, last 20 epochs", "C3": "C3 LightGBM"}
+         "C2-10": "C2 TCN, last 10 epochs", "C2-20": "C2 TCN, last 20 epochs",
+         "C2b": "C2b streaming TCN (step model)", "C1-on-C2b": "C2b + HMM smoothing",
+         "C2c": "C2c stateful GRU (step model)", "C1-on-C2c": "C2c + HMM smoothing", "C3": "C3 LightGBM"}
 
 
 def base_of(c):
-    return {"C1": "C0-tuned", "C1-on-C0": "C0"}.get(c)
+    return {"C1": "C0-tuned", "C1-on-C0": "C0", "C1-on-C2b": "C2b", "C1-on-C2c": "C2c"}.get(c)
 
 
-def cost_cells(c, base_cost=None):
+# Measured on the XIAO on 2026-11-28 (reports/xiao_model_bench_2026-11-28.txt: 8 test vectors x 50 runs;
+# reports/xiao_step_replay_2026-11-28.txt: a whole held-out night with the state kept on the board).
+# Keyed by candidate and size (hidden units of the first layer, filters or GRU units). arena/us are what the
+# board reported; "same" says whether the board computes the laptop's int8 results.
+DEVICE = {
+    ("C0", 32): {"arena": 956, "us": 224, "same": True, "parity": "exact 8/8"},
+    ("C0-tuned", 64): {"arena": 988, "us": 466, "same": True, "parity": "exact 8/8"},
+    ("C2-10", 32): {"arena": 4732, "us": 4337, "same": False,
+                    "parity": "differs: 0/8 exact, up to 44 LSB, 7/8 stages"},
+    ("C2-20", 32): {"arena": 6620, "us": 9306, "same": False,
+                    "parity": "differs: 0/8 exact, up to 191 LSB, 3/8 stages"},
+    ("C2b", 16): {"arena": 2148, "us": 224, "same": True, "parity": "exact 8/8"},
+    ("C2b", 32): {"arena": 2212, "us": 690, "same": True,
+                  "parity": "exact 8/8; whole night 100 % stages (1,025 epochs)"},
+    ("C2c", 16): {"arena": 2600, "us": 760, "same": True, "parity": "exact 8/8"},
+    ("C2c", 32): {"arena": 2712, "us": 1431, "same": True, "parity": "≤ 3 LSB, 8/8 stages"},
+    ("C2c", 48): {"arena": 2824, "us": 2153, "same": True,
+                  "parity": "≤ 3 LSB, 8/8 stages; whole night 99.9 % stages (1,025 epochs)"},
+}
+
+
+def size_of(c, r):
+    if c == "C0":
+        return 32
+    sizes = []
+    for f in r.get("folds") or []:
+        ch = f.get("chosen") or {}
+        sizes.append(ch.get("filters") or ch.get("units") or (ch.get("hidden") or [None])[0])
+    sizes = [x for x in sizes if x]
+    return max(sizes) if sizes else None
+
+
+def device_of(cands, c):
+    b = base_of(c) or c
+    if b not in cands:
+        return None
+    key = "C2-10" if b == "C2-10" else "C2-20" if b == "C2-20" else b
+    return DEVICE.get((key, size_of(b, cands[b]) or (32 if key.startswith("C2-") else None)))
+
+
+def cost_cells(c, base_cost=None, dev=None):
+    """int8 size, arena, µs per epoch, fits REQ-ML-04, on the XIAO. Measured values where the XIAO ran it."""
     if c is None:
-        return ["—"] * 4
-    if "note" in c:  # C1: the base model plus a 5x5 HMM step
-        b = base_cost or {}
-        return [f"{b.get('int8_bytes', 0) + 100:,} B", f"{b.get('arena_bytes', 0):,} B",
-                f"~{b.get('us_per_epoch_est', 0) + 5:,}", "yes" if b.get("fits_req_ml_04") else "no"]
+        return ["—"] * 5
+    hmm = "note" in c
+    b = (base_cost or {}) if hmm else c
     if "c_export_int8_bytes" in c:
-        return [f"{c['c_export_int8_bytes']:,} B (C export)", f"{c['arena_bytes']:,} B",
-                f"~{c['us_per_epoch_est']:,}", "yes" if c["fits_req_ml_04"] else "no (flash)"]
-    return [f"{c['int8_bytes']:,} B", f"{c['arena_bytes']:,} B", f"~{c['us_per_epoch_est']:,}",
-            "yes" if c["fits_req_ml_04"] else "no"]
+        return [f"{c['c_export_int8_bytes']:,} B (C export)", f"{c['arena_bytes']:,} B (est.)",
+                f"~{c['us_per_epoch_est']:,} (est.)", "no (flash)", "not run (does not fit)"]
+    size = b.get("int8_bytes", 0) + (100 if hmm else 0)
+    if dev:
+        us = dev["us"] + (5 if hmm else 0)
+        ok = size <= FLASH_LIMIT and dev["arena"] <= ARENA_LIMIT and us <= TIME_LIMIT_US and dev["same"]
+        why = "yes" if ok else ("no: results differ on the XIAO" if not dev["same"] else "no")
+        par = dev["parity"] + (" (HMM step on the laptop only)" if hmm else "")
+        return [f"{size:,} B", f"{dev['arena']:,} B", f"{us:,}" + (" + HMM" if hmm else ""), why, par]
+    est_ok = b.get("fits_req_ml_04")
+    return [f"{size:,} B", f"{b.get('arena_bytes', 0):,} B (est.)", f"~{b.get('us_per_epoch_est', 0):,} (est.)",
+            "yes (est.)" if est_ok else "no (est.)", "not run"]
 
 
 def table(cands):
     head = ("| Candidate | Seeds | Accuracy | Macro F1 (seed range) | "
             + " | ".join(f"Recall {s}" for s in STAGE_NAMES)
-            + " | Deep sleep bias / MAE / r (min) | int8 size | Arena | µs/epoch (est.) | Fits REQ-ML-04 "
-              "| Float/int8 agreement |")
-    rows = [head, "|---|---|---|---|" + "---|" * len(STAGE_NAMES) + "---|---|---|---|---|---|"]
+            + " | Deep sleep bias / MAE / r (min) | int8 size | Arena (XIAO) | µs/epoch (XIAO) | Fits REQ-ML-04 "
+              "| On the XIAO vs laptop | Float/int8 agreement |")
+    rows = [head, "|---|---|---|---|" + "---|" * len(STAGE_NAMES) + "---|---|---|---|---|---|---|"]
     for c in [c for c in ORDER if c in cands]:
         r = cands[c]
         base = cands.get(base_of(c), {}).get("cost") if base_of(c) else None
@@ -511,24 +885,31 @@ def table(cands):
         if ag is None and base_of(c):
             ag = cands.get(base_of(c), {}).get("agreement")
         ag = f"{ag:.1%}" if ag is not None else "— (float model)"
-        rows.append(f"| {LABEL[c]} | {r['seeds']} | {r['accuracy']:.3f} | {f1} | "
+        label = LABEL[c] + (" (strength 0 in every fold: same as its base)" if no_op_smoothing(cands, c) else "")
+        rows.append(f"| {label} | {r['seeds']} | {r['accuracy']:.3f} | {f1} | "
                     + " | ".join(f"{r['recall'][s]:.2f}" for s in STAGE_NAMES)
                     + f" | {ds['bias']:+.1f} / {ds['mae']:.1f} / {ds['r']:.2f} | "
-                    + " | ".join(cost_cells(r.get("cost"), base)) + f" | {ag} |")
+                    + " | ".join(cost_cells(r.get("cost"), base, device_of(cands, c))) + f" | {ag} |")
     return "\n".join(rows)
 
 
+def no_op_smoothing(cands, c):
+    """True for an HMM variant whose tuned strength is 0 in every fold: it equals its base model."""
+    return bool(base_of(c)) and all(f.get("strength") == 0.0 for f in cands[c].get("folds") or [{}])
+
+
 def fits(cands, c):
-    if base_of(c):
-        return bool(cands[base_of(c)]["cost"]["fits_req_ml_04"])
-    return bool(cands[c]["cost"]["fits_req_ml_04"])
+    """REQ-ML-04 with the measured XIAO numbers where they exist (and the board must compute the laptop's
+    results), else the laptop estimate."""
+    return cost_cells(cands[c].get("cost"), cands.get(base_of(c), {}).get("cost") if base_of(c) else None,
+                      device_of(cands, c))[3].startswith("yes")
 
 
 def decide(cands):
     """docs/model-comparison.md c): best macro F1 that does not worsen per-night deep-sleep MAE and fits the
     device; a gain under 0.01 macro F1 does not justify a firmware change."""
     c0 = cands["C0"]
-    ok = [c for c in cands if c != "C0" and fits(cands, c)
+    ok = [c for c in cands if c != "C0" and fits(cands, c) and not no_op_smoothing(cands, c)
           and cands[c]["deep_sleep_min"]["mae"] <= c0["deep_sleep_min"]["mae"]]
     if not ok:
         return "C0", None, "no other candidate fits the device without a worse deep-sleep MAE"
@@ -552,7 +933,7 @@ def kept_interpretation(md):
 def report_md(res, interpretation=""):
     main = res.get("78", {})
     folds = json.loads(FOLDS_FILE.read_text())
-    out = ["# Model comparison C0–C3 (REQ-ML-07)", "",
+    out = ["# Model comparison C0–C3, C2b, C2c (REQ-ML-07)", "",
            "Generated by `scripts/model_comparison.py report` under the protocol in `docs/model-comparison.md`. "
            "C4 (the raw-EEG network) comes after the demo. No firmware change and no change to the deployed "
            "model before the demo (2026-12-04), whatever these results show.", ""]
@@ -601,7 +982,16 @@ def report_md(res, interpretation=""):
             f"for the deployed model); µs/epoch estimated by scaling the measured C0 time on the XIAO "
             f"({C0_US} µs for {C0_MACS:,} multiply-adds) by multiply-adds. LightGBM: bytes of a C export (int8 "
             f"thresholds on the quantised input, int16 leaves) and {TREE_NODE_US} µs per node step. REQ-ML-04 "
-            "limits: 64 KB flash, 32 KB arena, 50 ms per epoch. These are estimates, not device measurements.",
+            "limits: 64 KB flash, 32 KB arena, 50 ms per epoch. Those laptop estimates are replaced by "
+            "**measurements on the XIAO** (2026-11-28) wherever the board ran the model: arena used and µs per "
+            "epoch from `firmware/model_bench` (8 real test inputs × 50 runs, "
+            "`reports/xiao_model_bench_2026-11-28.txt`), and for C2b/C2c a whole held-out night with the state "
+            "kept on the board (`firmware/step_replay`, `reports/xiao_step_replay_2026-11-28.txt`). The "
+            "estimates were 4–15× too high (C0: 7,168 B estimated, 956 B used). A candidate fits only if the "
+            "board also computes the laptop's int8 results: the windowed TCN (C2-10/C2-20) fits the budget "
+            "but does not (its dilated convolutions are converted to SPACE_TO_BATCH/BATCH_TO_SPACE ops that "
+            "TFLM computes differently); its streaming form C2b uses only FULLY_CONNECTED/CONCATENATION and "
+            "matches exactly. The HMM step is not in the firmware yet (5×5 matrix, ~5 µs estimated).",
             ""]
     out += ["## Tuning budgets and chosen settings", ""]
     for c in [c for c in ORDER if c in main]:
@@ -623,7 +1013,8 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["features", "folds", "run", "report"])
-    ap.add_argument("candidate", nargs="?", choices=["C0", "C0-tuned", "C1", "C2-10", "C2-20", "C3"])
+    ap.add_argument("candidate", nargs="?", choices=["C0", "C0-tuned", "C1", "C2-10", "C2-20", "C2b", "C2c",
+                                                   "C1-C2b", "C1-C2c", "C3"])
     ap.add_argument("--set", default="78", choices=["78", "20"])
     ap.add_argument("--no-download", action="store_true", help="features: only nights already downloaded")
     a = ap.parse_args()
@@ -637,7 +1028,10 @@ def main():
     log(f"set {a.set}: {len(d['keys'])} nights, {len(np.unique(d['subject']))} subjects, {len(d['y'])} epochs")
     {"C0": lambda: run_c0(d, a.set, False), "C0-tuned": lambda: run_c0(d, a.set, True),
      "C1": lambda: run_c1(d, a.set), "C2-10": lambda: run_c2(d, a.set, 10),
-     "C2-20": lambda: run_c2(d, a.set, 20), "C3": lambda: run_c3(d, a.set)}[a.candidate]()
+     "C2-20": lambda: run_c2(d, a.set, 20), "C3": lambda: run_c3(d, a.set),
+     "C2b": lambda: run_seq("C2b", d, a.set), "C2c": lambda: run_seq("C2c", d, a.set),
+     "C1-C2b": lambda: run_smooth(d, a.set, "C2b"),
+     "C1-C2c": lambda: run_smooth(d, a.set, "C2c")}[a.candidate]()
 
 
 if __name__ == "__main__":

@@ -51,3 +51,24 @@ def test_context_index_matches_stack_neighbours():
     win = x[idx]  # [6, 3, 2]
     assert np.array_equal(win[:, ::-1].reshape(6, -1), stack_neighbours(x, 2))
     assert np.array_equal(context_index(3, 2, start=10), [[10, 10], [10, 11], [11, 12]])
+
+
+def test_sequence_chunks_score_every_epoch_once_with_context():
+    from eegml.compare import sequence_chunks
+    idx, w = sequence_chunks([10, 7], length=6, burn_in=2)
+    scored = idx[w > 0]
+    assert sorted(scored.tolist()) == list(range(17))  # each epoch of both nights scored exactly once
+    for r, wt in zip(idx, w):
+        nights = {0 if i < 10 else 1 for i in r}
+        assert len(nights) == 1  # a chunk never crosses nights
+        assert (np.diff(r[wt > 0]) == 1).all()
+    # the second chunk of night 0 starts 2 epochs early, unscored
+    assert idx[1][:2].tolist() == [4, 5] and w[1][:2].tolist() == [0, 0]
+    import pytest as _p
+    with _p.raises(ValueError):
+        sequence_chunks([5], length=4, burn_in=4)
+
+
+def test_tcn_taps():
+    from eegml.compare import tcn_taps
+    assert tcn_taps([1, 2, 4]) == [[2, 1, 0], [4, 2, 0], [8, 4, 0]]

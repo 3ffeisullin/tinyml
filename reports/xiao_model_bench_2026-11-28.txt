@@ -1,0 +1,32 @@
+# XIAO ESP32-S3 model bench (REQ-ML-07, REQ-ML-04), 2026-11-28
+# firmware/model_bench (bench_models.h from scripts/make_model_bench.py), Chirale_TensorFlowLite 2.0.0,
+# ESP32 core 3.3.12, AllOpsResolver, arena 160 KB, 8 test vectors x 50 timed runs per model,
+# COM5, USB from the laptop, no electrodes. Captured by pyserial after sending 'B'.
+MODEL C0 deployed (eeg_node)
+  model 6336 bytes, arena used 956 bytes
+  RESULT exact 8/8, stage match 8/8, worst diff 0 LSB, mean 224 us, max 503 us
+MODEL C0-tuned 64/32
+  model 10960 bytes, arena used 988 bytes
+  RESULT exact 8/8, stage match 8/8, worst diff 0 LSB, mean 466 us, max 846 us
+MODEL C2 TCN 10 epochs, 32 filters
+  model 19336 bytes, arena used 4732 bytes
+  RESULT exact 0/8, stage match 7/8, worst diff 44 LSB, mean 4337 us, max 4773 us
+MODEL C2 TCN 20 epochs, 32 filters
+  model 24736 bytes, arena used 6620 bytes
+  RESULT exact 0/8, stage match 3/8, worst diff 191 LSB, mean 9306 us, max 9816 us
+MODEL C2b streaming TCN step, 16 filters
+  model 8040 bytes, arena used 2148 bytes
+  RESULT exact 8/8, stage match 8/8, worst diff 0 LSB, mean 224 us, max 502 us
+MODEL C2b streaming TCN step, 32 filters
+  model 14368 bytes, arena used 2212 bytes
+  RESULT exact 8/8, stage match 8/8, worst diff 0 LSB, mean 564 us, max 1022 us
+MODEL C2c GRU step, 16 units
+  model 9152 bytes, arena used 2600 bytes
+  RESULT exact 8/8, stage match 8/8, worst diff 0 LSB, mean 760 us, max 1102 us
+MODEL C2c GRU step, 32 units
+  model 13368 bytes, arena used 2712 bytes
+  RESULT exact 7/8, stage match 8/8, worst diff 3 LSB, mean 1431 us, max 1884 us
+MODEL C2c GRU step, 48 units
+  model 19120 bytes, arena used 2824 bytes
+  RESULT exact 4/8, stage match 8/8, worst diff 3 LSB, mean 2158 us, max 2768 us
+BENCH DONE
