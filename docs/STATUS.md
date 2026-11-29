@@ -7,7 +7,7 @@ before starting, and update it before you stop.
 
 ## 0. Resume here
 
-- **master** is at `4927289` (2026-11-27): PRs #3 → #18 merged as merge commits (#12 closed, replaced by #13; all by the cloud session, each on Farid's explicit one-time instruction; "Farid merges" still applies to every other PR). 98 tests pass on master. New work: a new branch from `master`.
+- **master** is at `481eabe` (2026-11-29, PR #19 merged by Farid; earlier: `4927289`, 2026-11-27): PRs #3 → #18 merged as merge commits (#12 closed, replaced by #13; all by the cloud session, each on Farid's explicit one-time instruction; "Farid merges" still applies to every other PR). 106 tests pass on master. New work: a new branch from `master`.
 - **Branches:** `master` and the two open ones below. Merged and deleted: `feature/int8-sleep-model`, `feature/demo-display`, `feature/palma-review`, `feature/oura-app`, `feature/signal-quality`, `docs/post-merge-status`, `feature/demo-runbook`, `docs/status-after-pr9`, `docs/status-after-pr10`, `feature/oura-screen-check` (PR #12, closed), `feature/oura-number-format`, `docs/motivation`, `docs/oura-data-sharing`, `chore/vscode-serial-monitor`, `docs/model-comparison-plan`, `docs/status-refresh-1126` (PR #18). Open: `feature/model-comparison` (draft PR #19, model comparison C0–C3, C2b, C2c, 106 tests); `docs/oura-night-1127` (`fa8dd7d`, Oura screenshot of the 11-26/27 night, pushed, no PR).
 - **Read first:** `docs/deep-sleep.md` (deep sleep, the demo's lead topic: rule, accuracy of experts/Oura/us, next steps), `docs/palma-mapping.md` (what we take from Palma et al. 2024, and why), `docs/briefs/2026-11-22-demo-display.md` (task 7d), `docs/briefs/2026-11-22-deck-update.md` (everything since 2026-11-21, demo Plan A/B, risks, corrected figures), `docs/model-provenance.md` (where the model and data come from), `docs/bringup.md` (wiring-day checklist); details in the other `docs/briefs/`.
 - **On the XIAO:** the whole chain runs on the board. A replayed held-out night matches Python's stages on 100 % of epochs. The live path (core-0 acquisition → queue → core-1 processing → stages) ran 335 s from a fake 250 Hz source with 0 missed samples. Still to prove with the parts: the ADS1115 I2C reads, the ALERT/RDY interrupt and the ADC's real rate.
@@ -35,7 +35,7 @@ before starting, and update it before you stop.
 
 ## 2. Current state
 
-**master is `4927289`** (2026-11-27): PRs #1–#18 merged (#12 closed, replaced by #13). 98 tests pass (106 on `feature/model-comparison`); `firmware/eeg_node` unchanged since `8c2c586` (400,893 bytes flash, 11 %; 94,904 bytes RAM, 28 %). Draft PR #19 open: model comparison C0–C3 (`feature/model-comparison`).
+**master is `481eabe`** (2026-11-29): PRs #1–#19 merged (#12 closed, replaced by #13). 106 tests pass (107 on `feature/oura-summary`); `firmware/eeg_node` unchanged since `8c2c586` (400,893 bytes flash, 11 %; 94,904 bytes RAM, 28 %). PR #19 (model comparison C0–C3, C2b, C2c) merged 2026-11-29; its branch deleted.
 
 | Phase | Item | Status | Where |
 |---|---|---|---|
@@ -134,6 +134,8 @@ Code: confirm each line, fix anything wrong, fill the blanks, and note the date.
 ## 6. Handoff log
 
 Newest first. One line per change: date, who, what, where.
+
+- 2026-11-29 · Claude Code (laptop) · **Oura summary for graphics** (Farid asked): new `scripts/oura_summary.py` writes one JSON of the stored Oura data (nights oldest first keyed by morning, with stage minutes rounded to 0.5, HR/HRV, breathing, temperature, scores and contributors; daily steps/kcal/stress/cardiovascular age; last night's 5-min hypnogram, HR, HRV and 30-s movement) from `data/oura/live/` only, no API call, to git-ignored `data/oura/oura_summary_<morning>.json`; null for anything not stored. 1 test on invented values (`tests/test_oura_summary.py`), 107 tests pass. First export (7 nights, 11-22..11-29; 16.6 KB) also uploaded to Farid's Google Drive folder `oura` on his request. SpO2 and breathing-disturbance index are null: `daily_spo2` needs the `spo2` OAuth scope, which the sign-in doesn't request (`OURA_SCOPES` default `daily heartrate heart_health`); adding it means a new browser sign-in. Also recorded here: PR #19 merged by Farid (master `481eabe`), `feature/model-comparison` deleted locally and on GitHub 2026-11-29. Notion updated.
 
 - 2026-11-28 · Claude Code (laptop) · **Cloud session's evening update**: `docs/demo-runbook.md` gains a "Likely questions" section (is this the best model? → the GRU, 0.724 vs 0.685, runs on the board, goes in after the demo; why is deep sleep ~25 min off? → no model fixed it, features and per-night scaling, REQ-FEAT-12 next). Board check: the XIAO on COM5 answers `TEST` as `eeg_node` (feature self-test PASS, 0/20 out of tolerance), flashed from master at the same size (400,893 B), 360-epoch replay 100.00 %; until 12-04 only `eeg_node` is flashed (no bench sketches). PR #19 taken out of draft (not merged). Plan B timed rehearsal from master planned for Mon 11-30. Notion updated.
 
