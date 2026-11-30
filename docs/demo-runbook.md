@@ -1,7 +1,7 @@
 # Demo runbook: Friday 2026-12-04
 
 What to run, in what order, what to say, and what to do when something fails. Rehearsed on the laptop
-on 2026-11-23 from `master` (`c970443`), Plan B end to end; results in [Rehearsal log](#rehearsal-log).
+on 2026-11-23 from `master` (`c970443`) and again, timed, on 2026-11-30 from `master` (`1da730d`), Plan B end to end; results in [Rehearsal log](#rehearsal-log).
 
 - **Plan A** (parts arrive Tuesday 12-01, brought up and dry-run by Thursday 12-03): replayed night on the board → **live EEG from the
   headband** → Oura screen.
@@ -169,4 +169,8 @@ macro F1 0.707. Next: overnight recordings next to the ring (phase D), deep-slee
 | 2026-11-23 | same | Replay fallback `--port none`, 120 epochs | starts and finishes in ~11 s |
 | 2026-11-23 | same | Oura screen, own data and `--demo` | ~2.5 s each; `--save` into `reports/` correctly refused for own data; token valid ~30 days |
 | 2026-11-23 | same | On-board self-tests (`TEST` command over USB) | filters within 6.5e-08 of full scale, 0/20 features out of tolerance (worst 0.004 of tolerance), 17 µs/sample, 5.2 ms/window; model parity 5/5, 224 µs/inference, arena 956 bytes; boot reports "ADC NOT found at 0x48" (expected: no ADS1115 yet) |
+| 2026-11-30 | `master` `1da730d` (107 tests pass, 29 s), eeg_node on the XIAO (COM5) as flashed 2026-11-28 | On-board self-tests (`TEST`) | identical to 11-23: filters 6.5e-08 of full scale, 0/20 features out of tolerance (worst 0.004), 17 µs/sample, 5.2 ms/window; model parity 5/5, 224 µs/inference, arena 956 bytes; answers in 0.4 s |
+| 2026-11-30 | same | Replay, `--max-epochs 360`, timed twice | board = PC 100.0 %, experts 66.9 %, 286 ms/epoch both times; last epoch at **2 min 52 s** both times (172.5 s, 172.0 s) incl. ~10 s Python/TensorFlow start-up |
+| 2026-11-30 | same | Live, fake source, `--seconds 75` | 249.99 Hz, 0/0/0, fake-source check PASS, banner ⚠ mains hum (1.35×) with the "expected" note, relative alpha 0.78, clipped 0.0 %; first window ~6 s after start, stops and saves at 77 s |
+| 2026-11-30 | same | Oura screen, own data (latest night 11-30) and `--demo`, `--headless --save` | **1.3 s** each |
 | | | Plan A (headband) | first dry run Wed 12-02, after bring-up on Tue 12-01 |
