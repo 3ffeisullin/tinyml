@@ -98,6 +98,30 @@ pres.addSection({ title: "Opening" });
   s.addNotes("(About 30 seconds.) Hello, I'm Farid Feisullin. Over the semester I built a single-channel EEG headband that decides, on the device itself, which stage of sleep you are in every 30 seconds, and compares that with what an Oura Ring reports. The three numbers at the bottom are where it ended up: a small recurrent network scores 0.724 macro F1 and runs correctly on the board; the deployed model needs only 224 microseconds per epoch; and the board gives exactly the same stages as the reference software on a night the model never saw. In the next 20 minutes: why the problem matters, how the system works, what the experiments showed, and what's next. Technical terms are defined in the glossary at the end of the deck.");
 }
 
+// 1b Accomplishments
+{
+  const s = add("CONTENT", "Opening", "What I accomplished this semester",
+    "(About 45 seconds.) Before the details, here is what the semester produced, in eight points; each comes back later in the talk. I designed a 206-dollar, single-channel EEG headband that runs on battery. The whole processing chain, from raw samples to a sleep stage every 30 seconds, runs on the board and matches the Python reference exactly on a night the model never saw. I trained an 8-bit sleep model from scratch that beats a random-forest baseline, and found and fixed a calibration flaw that would have broken it live. A fair comparison of six models on 78 people, measured on the board, found a better model, a small GRU, which goes in after the demo. The deep-sleep result is honest: expert-level per epoch, about 25 minutes off per night, and I traced the cause. Around that sit the demo tools, the Oura app pulling my own ring data, and 107 automated tests.");
+  const items = [
+    ["A $206 single-channel EEG headband", "Pill amplifier → 16-bit ADC → XIAO ESP32-S3, 3.3 V, on battery."],
+    ["The whole chain runs on the board", "Filters, features and an int8 model every 30 s; 100 % match with Python on an unseen night."],
+    ["An 8-bit sleep model trained from scratch", "Macro F1 0.707 vs 0.680 for a random forest; 6.3 KB, 224 µs per epoch."],
+    ["A calibration flaw found and fixed", "Start-of-night calibration fell to about 0.45; running statistics keep 0.71."],
+    ["A fair six-model comparison, 78 people", "Measured on the board: a small GRU scores 0.724 and goes in after the demo."],
+    ["An honest deep-sleep result", "Expert-level per epoch, ~25 min off per night; cause traced to per-night scaling."],
+    ["Demo tools and my own ring data", "Signal-quality warning, replay and live screens; Oura app pulls twice a day."],
+    ["Tested and rehearsed", "107 automated tests pass; Plan B rehearsed and timed twice."],
+  ];
+  items.forEach((it, i) => {
+    const col = i < 4 ? 0 : 1, row = i % 4;
+    const x = 0.6 + col * 6.2, y = 1.55 + row * 1.33;
+    s.addShape(pres.shapes.OVAL, { x, y: y + 0.05, w: 0.46, h: 0.46, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: `accomplishment ${i + 1} marker` });
+    s.addText(String(i + 1), { x, y: y + 0.05, w: 0.46, h: 0.46, fontSize: 16, bold: true, color: C.background1, align: "center", valign: "middle", isTextBox: true, margin: 0 });
+    s.addText(it[0], { x: x + 0.62, y, w: 5.3, h: 0.5, fontSize: 18, bold: true, color: C.text1, valign: "middle", isTextBox: true, margin: 0 });
+    s.addText(it[1], { x: x + 0.62, y: y + 0.52, w: 5.3, h: 0.7, fontSize: 14, color: C.text2, valign: "top", isTextBox: true, margin: 0 });
+  });
+}
+
 // 2 Problem
 {
   const s = add("CONTENT", "Opening", "A ring guesses deep sleep; brain waves define it",
