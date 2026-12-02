@@ -40,6 +40,8 @@ def fix_note(xml):
     if not m:
         return xml, None
     text = "\n".join(re.findall(r"<a:t>(.*?)</a:t>", m.group(2), re.S))
+    # Exports that lose line breaks: also start a new paragraph at the notes' section labels.
+    text = re.sub(r"\s+(?=(?:Background: |More detail: |Acronyms and abbreviations first used))", "\n", text)
     paras = [p.strip() for p in re.split(r"\n", text) if p.strip()]
     rest = next((s for s in (12, 11, 10, 9) if height_pt(paras, [SCRIPT_PT] + [s] * (len(paras) - 1)) <= BOX["cy"] / EMU * 72), 9)
     fits = height_pt(paras, [SCRIPT_PT] + [rest] * (len(paras) - 1)) <= BOX["cy"] / EMU * 72
