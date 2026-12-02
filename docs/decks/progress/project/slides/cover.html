@@ -5,15 +5,15 @@
 <p class="subtitle">Progress so far, and the work before and after the demo on Friday, 2026-12-04</p>
 </div>
 <div class="statrow">
-<div class="stat"><p class="num">~$206</p><p class="lbl">parts, 3.3 V design</p></div>
+<div class="stat"><p class="num">~$100</p><p class="lbl">parts, 3.3 V design</p></div>
 <div class="stat"><p class="num">0.707</p><p class="lbl">macro F1, int8 model</p></div>
 <div class="stat"><p class="num">100 %</p><p class="lbl">board = Python, whole chain</p></div>
 <div class="stat"><p class="num">107</p><p class="lbl">automated tests passing</p></div>
 </div>
 <p class="byline">Farid Feisullin · status as of 2026-11-30</p>
-<aside>Walkthrough (about 30 s): Introduce yourself and the project in one sentence: a forehead EEG headband that stages sleep on the board itself. Then read the three numbers across the bottom left to right. About $206 of parts on a 3.3-volt design. A macro F1 of 0.707 for the int8 sleep model, which is the score that weights all five stages equally. 100 percent agreement between the board and the Python reference across the whole chain, backed by 107 automated tests. Close with the status date, November 30, and say the deck covers progress so far and the work before and after Friday’s demo.
+<aside>Walkthrough (about 30 s): Introduce yourself and the project in one sentence: a forehead EEG headband that stages sleep on the board itself. Then read the three numbers across the bottom left to right. About $100 of parts on a 3.3-volt design. A macro F1 of 0.707 for the int8 sleep model, which is the score that weights all five stages equally. 100 percent agreement between the board and the Python reference across the whole chain, backed by 107 automated tests. Close with the status date, November 30, and say the deck covers progress so far and the work before and after Friday’s demo.
 
 Background: A single-channel forehead EEG headband that stages sleep on the device itself, with an int8 TensorFlow Lite Micro model, and compares the result with an Oura Ring. Since the last version of this deck, the whole processing chain runs on the board and matches the reference software on every epoch of a night the model never saw, and the live acquisition firmware is ready for the parts. New on November 28: a comparison of six candidate models on 78 subjects, measured on the board, picked a small GRU as the model to switch to after the demo.
 
-Acronyms and abbreviations first used on this slide: TinyML: tiny machine learning, running trained models on microcontrollers; EEG: electroencephalography, the electrical activity of the brain measured at the scalp; int8: 8-bit integer; the model’s weights and activations are stored as 8-bit whole numbers instead of 32-bit floats; F1 (macro F1): the F1 score is the harmonic mean of precision and recall; macro F1 averages it over the five sleep stages with equal weight; V: volts; PR: pull request, a proposed change to the code in GitHub.</aside>
+Acronyms and abbreviations first used on this slide: TinyML: tiny machine learning, running trained models on microcontrollers; EEG: electroencephalography, the electrical activity of the brain measured at the scalp; int8: 8-bit integer; the model’s weights and activations are stored as 8-bit whole numbers instead of 32-bit floats; F1 (macro F1): the F1 score is the harmonic mean of precision and recall; macro F1 averages it over the five sleep stages with equal weight; V: volts.</aside>
 </section>

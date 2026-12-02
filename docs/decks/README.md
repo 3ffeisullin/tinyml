@@ -5,7 +5,7 @@ copies stay the master; when a live deck changes, the cloud session commits a ne
 
 | Folder | What | Live copy | Snapshot of |
 |---|---|---|---|
-| `progress/project/` | Progress and demo-plan deck (23 slides, speaker notes with first-use acronym expansions) | https://claude.ai/artifact/AvoPKBmKU4BajbHH7UsoEL | version `1796249996-c057`, 2026-12-02 |
+| `progress/project/` | Progress and demo-plan deck (24 slides incl. the slide-2 summary, speaker notes with first-use acronym expansions) | https://claude.ai/artifact/AvoPKBmKU4BajbHH7UsoEL | version `1796253189-a145`, 2026-12-02 |
 | `final/` | Final 20-minute presentation draft (19 slides + glossary appendix, 40 in all, speaker notes) | this folder (`TinyML_EEG_final_presentation_DRAFT.pptx`) | build of 2026-12-02 |
 
 ## Progress deck
@@ -22,7 +22,7 @@ Their originals are in the repo:
 | screens | `eae0ed08…` | `reports/demo_live_fake_2026-11-22.png` (same SHA-256) |
 | oura | `948ab814…` | `reports/oura_live_2026-11-27.png` on branch `docs/oura-night-1127` (same SHA-256) |
 
-`progress/TinyML_EEG_Sleep_Monitor_Progress_and_Demo_Plan.pptx` is the deck's PowerPoint download (same version) with
+`progress/TinyML_EEG_Sleep_Monitor_Progress_and_Demo_Plan.pptx` is the deck's PowerPoint download of version `1796249996-c057` (before the slide-2 summary; replace it with a fresh download) with
 its notes pages reformatted by `final/fix_notes.py`: 7.5 × 10 in pages, a small slide thumbnail, the walkthrough in
 16 pt and the background and acronym paragraphs smaller, centred. Downloading the deck again gives the default notes
 layout; run `python final/fix_notes.py <file>` on the new download.
