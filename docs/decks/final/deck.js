@@ -87,7 +87,7 @@ const axisFont = { catAxisLabelColor: H.dk1, valAxisLabelColor: H.accent6, catAx
 pres.addSection({ title: "Opening" });
 {
   const s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "Opening" });
-  s.addText("A sleep lab on the forehead: staging sleep on a $206 EEG headband", { placeholder: "title" });
+  s.addText("A sleep lab on the forehead: staging sleep on an EEG headband of about $100", { placeholder: "title" });
   s.addText("Final presentation · Farid Feisullin · University of Kansas · [date of talk]", { placeholder: "sub" });
   const items = [["0.724", "macro F1, best model on the board"], ["224 µs", "per sleep epoch, deployed model"], ["100 %", "board = laptop on a held-out night"]];
   items.forEach((it, i) => {
@@ -100,10 +100,10 @@ pres.addSection({ title: "Opening" });
 
 // 1b Accomplishments
 {
-  const s = add("CONTENT", "Opening", "What I accomplished this semester",
-    "(About 45 seconds.) Before the details, here is what the semester produced, in eight points; each comes back later in the talk. I designed a 206-dollar, single-channel EEG headband that runs on battery. The whole processing chain, from raw samples to a sleep stage every 30 seconds, runs on the board and matches the Python reference exactly on a night the model never saw. I trained an 8-bit sleep model from scratch that beats a random-forest baseline, and found and fixed a calibration flaw that would have broken it live. A fair comparison of six models on 78 people, measured on the board, found a better model, a small GRU, which goes in after the demo. The deep-sleep result is honest: expert-level per epoch, about 25 minutes off per night, and I traced the cause. Around that sit the demo tools, the Oura app pulling my own ring data, and 107 automated tests.");
+  const s = add("CONTENT", "Opening", "What was accomplished to date",
+    "(About 45 seconds.) Before the details, here is what has been accomplished to date, in eight points; each comes back later in the talk. I designed a single-channel EEG headband with about 100 dollars of parts that runs on battery. The whole processing chain, from raw samples to a sleep stage every 30 seconds, runs on the board and matches the Python reference exactly on a night the model never saw. I trained an 8-bit sleep model from scratch that beats a random-forest baseline, and found and fixed a calibration flaw that would have broken it live. A fair comparison of six models on 78 people, measured on the board, found a better model, a small GRU, which goes in after the demo. The deep-sleep result is honest: expert-level per epoch, about 25 minutes off per night, and I traced the cause. Around that sit the demo tools, the Oura app pulling my own ring data, and 107 automated tests.");
   const items = [
-    ["A $206 single-channel EEG headband", "Pill amplifier → 16-bit ADC → XIAO ESP32-S3, 3.3 V, on battery."],
+    ["A single-channel EEG headband, about $100", "Pill amplifier → 16-bit ADC → XIAO ESP32-S3, 3.3 V, on battery."],
     ["The whole chain runs on the board", "Filters, features and an int8 model every 30 s; 100 % match with Python on an unseen night."],
     ["An 8-bit sleep model trained from scratch", "Macro F1 0.707 vs 0.680 for a random forest; 6.3 KB, 224 µs per epoch."],
     ["A calibration flaw found and fixed", "Start-of-night calibration fell to about 0.45; running statistics keep 0.71."],
@@ -138,9 +138,9 @@ pres.addSection({ title: "Opening" });
 pres.addSection({ title: "How it works" });
 {
   const s = add("CONTENT", "How it works", "Everything up to the sleep stage runs on the headband",
-    "(About 1 minute.) Here is the whole system. On the headband, three gel electrodes pick up the forehead signal. The BioAmp EXG Pill amplifies it about a thousand times. The ADS1115 converts it to numbers 250 times a second and tells the microcontroller each time a reading is ready. The XIAO ESP32-S3, a thumbnail-sized computer with two cores, filters the signal, computes features every second and runs an 8-bit neural network every 30 seconds. One core reads the converter, the other does the math. Only features and stages leave the headband, never raw EEG. Today the board talks to the laptop over USB; the Wi-Fi hub with dashboards is the design target after the demo. Separately, a small app on the laptop pulls my Oura data from Oura's cloud twice a day, so each night can be compared with the ring. Parts cost about 206 dollars, everything runs at 3.3 volts on battery.");
+    "(About 1 minute.) Here is the whole system. On the headband, three gel electrodes pick up the forehead signal. The BioAmp EXG Pill amplifies it about a thousand times. The ADS1115 converts it to numbers 250 times a second and tells the microcontroller each time a reading is ready. The XIAO ESP32-S3, a thumbnail-sized computer with two cores, filters the signal, computes features every second and runs an 8-bit neural network every 30 seconds. One core reads the converter, the other does the math. Only features and stages leave the headband, never raw EEG. Today the board talks to the laptop over USB; the Wi-Fi hub with dashboards is the design target after the demo. Separately, a small app on the laptop pulls my Oura data from Oura's cloud twice a day, so each night can be compared with the ring. Parts cost about 100 dollars, everything runs at 3.3 volts on battery.");
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.6, y: 1.55, w: 12.1, h: 2.75, rectRadius: 0.15, fill: { color: C.background2 }, line: { color: C.background2 }, objectName: "headband container" });
-  s.addText("ON THE HEADBAND · BATTERY ONLY · 3.3 V · ABOUT $206", { x: 0.85, y: 1.65, w: 11, h: 0.4, fontSize: 13, bold: true, color: C.accent1, isTextBox: true, margin: 0, charSpacing: 1 });
+  s.addText("ON THE HEADBAND · BATTERY ONLY · 3.3 V · ABOUT $100", { x: 0.85, y: 1.65, w: 11, h: 0.4, fontSize: 13, bold: true, color: C.accent1, isTextBox: true, margin: 0, charSpacing: 1 });
   const blocks = [["Electrodes", "Forehead (Fp1) vs mastoid, gel pads"], ["BioAmp EXG Pill", "Amplifies ~1,000×, band-pass"], ["ADS1115 ADC", "16-bit, 250 samples/s, I2C, data-ready pin"], ["XIAO ESP32-S3", "Filters, 20 features/s, int8 model every 30 s"]];
   blocks.forEach((b, i) => {
     const x = 0.85 + i * 3.0;
@@ -406,8 +406,8 @@ pres.addSection({ title: "Wrap-up" });
 // 18 Close
 {
   const s = add("SECTION_DARK", "Wrap-up", "Summary",
-    "(About 30 seconds, then questions.) To sum up. The whole chain, from raw samples to sleep stages, runs on a 206-dollar headband and matches the reference on every epoch of an unseen night. A fair comparison of six models found a small GRU that scores 0.724 and runs correctly on the board. And deep sleep is right on average but about 25 minutes off per night; the comparison showed the features, not the model, set that limit, which points to calibrated slow-wave features as the next step. Thank you. I'm happy to take questions; the glossary at the end defines every technical term.");
-  const pts = [["Runs on the headband", "Raw samples to sleep stages on a $206 board; 100 % match with the laptop on an unseen night."], ["Best model found", "A small GRU: 0.724 macro F1 on 78 people, verified on the board, switched in after the demo."], ["Deep sleep: honest limit", "Right on average, ~25 min off per night; the features set the limit, so slow-wave features are next."]];
+    "(About 30 seconds, then questions.) To sum up. The whole chain, from raw samples to sleep stages, runs on a headband with about 100 dollars of parts and matches the reference on every epoch of an unseen night. A fair comparison of six models found a small GRU that scores 0.724 and runs correctly on the board. And deep sleep is right on average but about 25 minutes off per night; the comparison showed the features, not the model, set that limit, which points to calibrated slow-wave features as the next step. Thank you. I'm happy to take questions; the glossary at the end defines every technical term.");
+  const pts = [["Runs on the headband", "Raw samples to sleep stages on a board of about $100; 100 % match with the laptop on an unseen night."], ["Best model found", "A small GRU: 0.724 macro F1 on 78 people, verified on the board, switched in after the demo."], ["Deep sleep: honest limit", "Right on average, ~25 min off per night; the features set the limit, so slow-wave features are next."]];
   pts.forEach((p, i) => {
     const x = 0.8 + i * 4.0;
     s.addText(p[0], { x, y: 2.55, w: 3.6, h: 0.6, fontSize: 20, bold: true, color: C.accent2, isTextBox: true, margin: 0 });
