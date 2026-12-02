@@ -12,7 +12,15 @@ copies stay the master; when a live deck changes, the cloud session commits a ne
 
 `progress/project/` is the deck's own source in the Claude Slides format: `deck.json` (slide order and sections),
 `deck.css` (shared styles) and one HTML file per slide in `slides/`, each ending in its speaker notes (`<aside>`).
-Images are embedded as inline SVG; there are no separate image files.
+Four slides show uploaded images, which the HTML references by the live deck's asset address (`/_blob/<id>`).
+Their originals are in the repo:
+
+| Slide | Asset | Original in the repo |
+|---|---|---|
+| electrodes | `bfdbdbe4…` (SVG) | `progress/project/assets/electrode-placement.svg` (copied from the deck) |
+| screens | `400dccdc…` | `reports/demo_replay_sc20_2026-11-22.png` (same SHA-256) |
+| screens | `eae0ed08…` | `reports/demo_live_fake_2026-11-22.png` (same SHA-256) |
+| oura | `948ab814…` | `reports/oura_live_2026-11-27.png` on branch `docs/oura-night-1127` (same SHA-256) |
 
 ## Final presentation
 
