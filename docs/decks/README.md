@@ -28,7 +28,9 @@ Their originals are in the repo:
   wait for bring-up and demo results.
 - `deck.js`, `glossary.js`, `notes_extra.json`: the pptxgenjs sources it is built from. `notes_extra.json` adds the
   detailed notes and the acronym expansions, keyed by slide number. Rebuild with `node deck.js` (needs `pptxgenjs`, and
-  `PPTX_APPLY_THEME` pointing at the pptx skill's `scripts/apply_theme.js`).
+  `PPTX_APPLY_THEME` pointing at the pptx skill's `scripts/apply_theme.js`), then `python fix_notes.py
+  TinyML_EEG_final_presentation_DRAFT.pptx`, which splits each note into paragraphs, sets a 7.5 × 10 in notes page and
+  sizes the notes text (12 to 10 pt) so every note fits its notes page.
 
 Neither deck contains raw data from `data/`; Oura values shown are Farid's own, which he approved for project documents
 on 2026-11-24.
