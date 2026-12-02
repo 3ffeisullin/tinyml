@@ -2,16 +2,16 @@
 <p class="eyebrow">SUMMARY</p>
 <h2>What was accomplished to date</h2>
 <div class="cols" style="margin-top:40px;">
-<div class="col"><div class="panel">
-<ul style="margin:0; font-size:26px; line-height:1.35;">
+<div class="col"><div class="panel" style="flex:1;">
+<ul style="margin:0; font-size:28px; line-height:1.35;">
 <li><b>A single-channel EEG headband, about $100:</b> Pill amplifier → 16-bit ADC → XIAO ESP32-S3, 3.3 V, on battery.</li>
 <li><b>The whole chain runs on the board:</b> filters, features and an int8 model every 30 s; 100 % match with Python on an unseen night.</li>
 <li><b>An 8-bit sleep model trained from scratch:</b> macro F1 0.707 vs 0.680 for a random forest; 6.3 KB, 224 µs per epoch.</li>
 <li><b>A calibration flaw found and fixed:</b> start-of-night calibration fell to about 0.45; running statistics keep 0.71.</li>
 </ul>
 </div></div>
-<div class="col"><div class="panel">
-<ul style="margin:0; font-size:26px; line-height:1.35;">
+<div class="col"><div class="panel" style="flex:1;">
+<ul style="margin:0; font-size:28px; line-height:1.35;">
 <li><b>A fair six-model comparison, 78 people:</b> measured on the board, a small GRU scores 0.724 and goes in after the demo.</li>
 <li><b>An honest deep-sleep result:</b> expert-level per epoch, ~25 min off per night; cause traced to per-night scaling.</li>
 <li><b>Demo tools and Farid’s own ring data:</b> signal-quality warning, replay and live screens; the Oura app pulls twice a day.</li>
