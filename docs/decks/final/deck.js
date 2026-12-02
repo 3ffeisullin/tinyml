@@ -439,13 +439,16 @@ GLOSSARY.forEach((g, gi) => {
     const title = `Glossary ${letter} · ${g.group}` + (pages > 1 ? ` (${p + 1} of ${pages})` : "");
     const s = add("CONTENT", "Appendix: glossary", title,
       `Glossary, ${g.group}: ` + chunk.map(t => t[0]).join("; ") + ". Reference slide, not presented.");
-    const hdr = { bold: true, color: "FFFFFF", fill: { color: H.dk1 }, fontSize: 15 };
+    const hdr = { bold: true, color: "FFFFFF", fill: { color: H.dk1 } };
     const rows = [[{ text: "Term", options: hdr }, { text: "What it means", options: hdr }, { text: "In this project", options: hdr }]];
     chunk.forEach((t, i) => {
       const fill = { color: i % 2 ? "FFFFFF" : "F5F6FB" };
       rows.push([{ text: t[0], options: { bold: true, fill } }, { text: t[1], options: { fill } }, { text: t[2], options: { fill, color: H.dk2 } }]);
     });
-    s.addTable(rows, { x: 0.6, y: 1.45, w: 12.1, colW: [2.75, 5.85, 3.5], fontSize: 15, color: H.dk1, fontFace: "Calibri", border: { type: "solid", pt: 0.5, color: "D5D8E6" }, valign: "middle", margin: [0.05, 0.1, 0.05, 0.1], autoPage: false });
+    // Rough table height (overestimates); pages whose estimate passes 5.9 in drop to 14 or 13 pt so the table clears the footer.
+    const estH = (pt) => 0.4 + chunk.reduce((h, t) => h + Math.max(...[2.75, 5.85, 3.5].map((w, k) => Math.ceil(t[k].length / ((w - 0.2) * 72 / (0.5 * pt))))) * pt * 1.2 / 72 + 0.12, 0);
+    const tpt = [15, 14, 13].find(pt => estH(pt) <= 5.9) || 13;
+    s.addTable(rows, { x: 0.6, y: 1.45, w: 12.1, colW: [2.75, 5.85, 3.5], fontSize: tpt, color: H.dk1, fontFace: "Calibri", border: { type: "solid", pt: 0.5, color: "D5D8E6" }, valign: "middle", margin: [0.05, 0.1, 0.05, 0.1], autoPage: false });
   }
 });
 
