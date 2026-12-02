@@ -1,0 +1,19 @@
+<section id="electrodes">
+<p class="eyebrow">ELECTRODE PLACEMENT</p>
+<h2>Three electrodes: the forehead and behind both ears</h2>
+<div class="split" style="margin-top:36px">
+<div class="left"><img src="/_blob/bfdbdbe40b1af920c216c39993f02d9b" alt="Front and left-side views of a head: IN+ on the forehead above the left eyebrow, IN minus on the mastoid behind the right ear, REF behind the left ear or on the left earlobe" style="width:1020px;height:630px;object-fit:contain;background:#ffffff;border:2px solid var(--line);border-radius:12px"></div>
+<div class="right">
+<div class="kpi"><h3>IN+ · Fp1</h3><p class="small">Forehead, above the left eyebrow. Pill J2-2.</p></div>
+<div class="kpi"><h3>IN− · right mastoid</h3><p class="small">Bone behind the opposite ear: the frontal-to-mastoid lead deep sleep is scored on. Pill J2-3.</p></div>
+<div class="kpi"><h3>REF · left mastoid</h3><p class="small">Or the left earlobe. Pill J2-1.</p></div>
+<div class="kpi warn"><h3>Safety</h3><p class="small">Electrodes on a person only on battery or through the USB isolator.</p></div>
+</div>
+</div>
+<p class="source">Sources: EEG Front-End Wiring page; docs/bringup.md step 6; docs/deep-sleep.md §1</p>
+<aside>Walkthrough (about 45 s): Point to each electrode on the drawing. IN+ is Fp1, on the forehead above the left eyebrow, Pill pin J2-2. IN− is the right mastoid, the bone behind the opposite ear; forehead-to-mastoid is the lead deep sleep is scored on. REF is the left mastoid or the left earlobe, Pill pin J2-1. Finish on the safety box: electrodes go on a person only when the board runs on battery or through the USB isolator, never while anything mains-powered is connected.
+
+Background: The front view shows the person facing you, so their left is on your right. The same drawing is now in the wiring page, the high-level design and the detailed architecture, in Claude and in Notion. Every pin in those documents now carries its header number too: XIAO 1 to 14 from Seeed’s schematic, ADS1115 breakout 1 to 10, and the Pill’s J1 output and J2 electrode connectors.
+
+Acronyms and abbreviations first used on this slide: USB: Universal Serial Bus; IN+ and IN−: the Pill’s non-inverting and inverting inputs; the amplifier measures the voltage between them; REF: reference electrode, which sets the body’s common level for the amplifier; J2-1 to J2-3: pins 1 to 3 of the Pill’s connector J2, the electrode connector.</aside>
+</section>

@@ -1,0 +1,31 @@
+<section id="goal">
+<p class="eyebrow">WHY AND WHAT</p>
+<h2>The Oura Ring guesses deep sleep; EEG measures it</h2>
+<div class="cols">
+<div class="col panel" style="--i:0">
+<p class="tag">THE PROBLEM</p>
+<h3>Deep sleep is defined by brain waves a ring can’t see</h3>
+<ul>
+<li>Scorers call deep sleep from frontal slow waves over 75 µV; the ring infers it from heart rate, HRV, temperature and motion.</li>
+<li>Adults: right on average, but each night’s total agrees poorly with the sleep lab (ICC 0.32).</li>
+<li>Teenagers: off by 31–47 min a night; across five trackers, every deep-sleep error was above 20 %.</li>
+<li>The sleep-medicine society (AASM): consumer trackers aren’t validated for diagnosis.</li>
+</ul>
+</div>
+<div class="col panel hot" style="--i:1">
+<p class="tag">THE GOAL</p>
+<h3>A single-channel EEG headband that stages sleep itself</h3>
+<ul>
+<li>Forehead EEG against the mastoid, the signal deep sleep is scored on.</li>
+<li>BioAmp EXG Pill → ADS1115 → XIAO ESP32-S3, on battery, about $206.</li>
+<li>Int8 sleep model on the board; each night compared with the Oura Ring.</li>
+</ul>
+</div>
+</div>
+<p class="source">Sources: Robbins, Sensors 2024; Chee, Nat Sci Sleep 2021; Kainec, Sensors 2024; AASM (Khosla), JCSM 2018. Full list: high-level design</p>
+<aside>Walkthrough (about 1 min): Start with the problem on the left. Deep sleep is defined by brain waves: slow frontal waves above 75 microvolts. A ring cannot see those, so it infers sleep stages from heart rate, HRV, temperature and motion. Give the three findings: in adults it is right on average but agrees poorly night by night (ICC 0.32); in teenagers it is off by 31 to 47 minutes a night; across five trackers every deep-sleep error was above 20 percent. The AASM says consumer trackers are not validated for diagnosis. Then the right card: our goal is a single-channel EEG headband, forehead against the mastoid, built from the Pill, the ADS1115 and the XIAO, on battery, with the int8 model on the board and every night compared with the Oura Ring.
+
+Background: Farid’s motivation: the Oura Ring is known not to measure deep sleep accurately, which sleep physicians, including pulmonologists, confirm. The AASM position statement was led by Seema Khosla, a pulmonologist and sleep physician. Be fair to Oura: it is among the best-validated consumer trackers, and in healthy adults it is right on average; the problem is the number for a given night, which is what a user reads. Studies disagree on direction: one found the ring over-estimating deep sleep in teenagers by 31 to 47 minutes, another under-estimating it by about 20. The goal is not to beat a sleep lab, but to measure the signal deep sleep is actually defined by, on a microcontroller, and compare it night by night with the ring.
+
+Acronyms and abbreviations first used on this slide: µV: microvolts, millionths of a volt; HRV: heart rate variability, the beat-to-beat variation in heart rate; ICC: intraclass correlation coefficient, a 0-to-1 measure of how well two measurements of the same thing agree; AASM: American Academy of Sleep Medicine, which publishes the scoring rules for sleep stages; EXG (in BioAmp EXG Pill): electrophysiology signals in general, the “X” standing for EEG, ECG (heart), EMG (muscle) or EOG (eye); the Pill is Upside Down Labs’ small amplifier board; ADS1115: Texas Instruments’ 16-bit analog-to-digital converter chip, here on an Adafruit breakout board; XIAO ESP32-S3: Seeed Studio’s thumb-sized board built on Espressif’s ESP32-S3 microcontroller; min: minutes; JCSM: Journal of Clinical Sleep Medicine; Nat Sci Sleep: the journal Nature and Science of Sleep.</aside>
+</section>

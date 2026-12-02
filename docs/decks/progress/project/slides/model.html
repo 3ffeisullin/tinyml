@@ -1,0 +1,20 @@
+<section id="model">
+<p class="eyebrow">MODEL RESULTS · REQ-ML-03</p>
+<h2>The int8 model beats the random forest where it matters: N1</h2>
+<p class="lead">Macro F1 <b>0.707 vs 0.680</b>. N1 recall <b>0.43 vs 0.20</b>. Float/int8 agreement <b>98.7 %</b> (requirement ≥ 98 %, pass).</p>
+<table class="tbl" style="font-size:26px">
+<tr><th style="width:36%">Model</th><th>Accuracy</th><th>Macro F1</th><th>W</th><th>N1</th><th>N2</th><th>N3</th><th>REM</th></tr>
+<tr class="hl"><td>Dense net, int8 (deployed)</td><td>0.768</td><td>0.707</td><td>0.78</td><td>0.43</td><td>0.78</td><td>0.80</td><td>0.81</td></tr>
+<tr><td>Dense net, float</td><td>0.769</td><td>0.708</td><td>0.77</td><td>0.44</td><td>0.78</td><td>0.81</td><td>0.82</td></tr>
+<tr><td>Random forest, baseline</td><td>0.774</td><td>0.680</td><td>0.84</td><td>0.20</td><td>0.85</td><td>0.83</td><td>0.68</td></tr>
+<tr><td>Random forest, the net’s input</td><td>0.785</td><td>0.697</td><td>0.82</td><td>0.22</td><td>0.85</td><td>0.71</td><td>0.83</td></tr>
+<tr><td>On the board, one held-out night</td><td>0.670</td><td>0.466</td><td>0.75</td><td>0.46</td><td>0.76</td><td>1.00</td><td>0.32</td></tr>
+</table>
+<p class="body">W–REM: recall per stage. Rows 1–4: 20 subjects, 5-fold leave-subjects-out. Last row: subject 20 only (4 N3 epochs); one night is a small sample.</p>
+<p class="source">Sources: reports/sleep_model.md, reports/sleep_edf_baseline.md, reports/replay_sc20.md</p>
+<aside>Walkthrough (about 1.5 min): Lead with the headline: the int8 model beats the random forest on macro F1, 0.707 against 0.680, and on the hardest stage, N1, its recall is 0.43 against 0.20. Float and int8 agree on 98.7 percent of epochs, which passes the 98 percent requirement, REQ-ML-03. In the table, point to the columns: accuracy, macro F1, then recall for each stage, W, N1, N2, N3 and REM. The random forest has slightly higher accuracy because it is better at the common stages; macro F1 rewards getting every stage. The last row is a single held-out night run on the board: lower scores, mainly because REM was often called wake, and only four N3 epochs, so treat it as a small sample. Its purpose is to prove the board matches the laptop, not to measure accuracy.
+
+Background: The deployed model is a 3,525-parameter dense network on 30 epoch features for the current epoch and the two before it, with running per-session standardisation. Accuracy is 0.006 below the random forest, but macro F1 weights every stage equally, so the rare N1 stage counts. The last row is one night the model never saw, run on the board: lower than the cross-validated range of 0.71 to 0.81 accuracy per fold, mainly because REM was called wake on 80 of 177 REM epochs. Quote the cross-validated figure as the model’s accuracy; the replay’s point is that the board reproduces the reference exactly.
+
+Acronyms and abbreviations first used on this slide: W: wake; N1 and N2: non-REM sleep stages 1 (light, drowsy) and 2 (light sleep with spindles).</aside>
+</section>

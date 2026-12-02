@@ -1,0 +1,15 @@
+<section id="asks" class="dark">
+<p class="eyebrow">ASKS AND DECISIONS</p>
+<h2>Four things before the demo</h2>
+<div class="asks">
+<div class="ask" style="--i:0"><p class="tag">DONE 11-29</p><h3>PRs #19 and #20 merged</h3><p class="small">Model comparison and the Oura summary export; #1–#20 in master (#12 replaced by #13); no firmware change before the demo.</p></div>
+<div class="ask" style="--i:1"><p class="tag">DECIDED 11-26</p><h3>Demo on Friday 12-04</h3><p class="small">Parts arrive Tue 12-01; Plan A or B decided Thursday 12-03 evening.</p></div>
+<div class="ask" style="--i:2"><p class="tag">BENCH</p><h3>Signal generator for calibration</h3><p class="small">100 mV p-p, 10 Hz through a 100 kΩ / 100 Ω divider. Unlocks absolute µV and REQ-FEAT-12.</p></div>
+<div class="ask" style="--i:3"><p class="tag">DECIDED 11-24</p><h3>Oura segment: Farid’s own nights</h3><p class="small">Real ring data on the projector; the 14 sample nights are the fallback.</p></div>
+</div>
+<aside>Walkthrough (about 45 s): Four items. Done November 29: PRs 19 and 20 merged, the model comparison and the Oura summary export, with no firmware change before the demo. Decided November 26: demo on Friday December 4, Plan A or B decided Thursday evening. Bench: a signal generator for the calibration, 100 millivolts peak-to-peak at 10 hertz through a 100-kilohm and 100-ohm divider, which unlocks absolute microvolts and REQ-FEAT-12. Decided November 24: the Oura segment shows Farid’s own nights, with the 14 sample nights as the fallback.
+
+Background: Pull request #19 adds the model comparison and the board measurements; it changes no firmware and not the deployed model, so it was merged on November 28 without affecting the demo. The board still runs the master demo build, checked the same evening. The bench calibration is on the critical path for deep sleep, because absolute slow-wave amplitude only means something once the Pill’s gain is known. Calibration with a mains-powered signal generator is bench-only, with no electrodes on a person.
+
+Acronyms and abbreviations first used on this slide: p-p: peak-to-peak; mV: millivolts; Ω, kΩ: ohms, kilohms.</aside>
+</section>

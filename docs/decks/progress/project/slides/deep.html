@@ -1,0 +1,28 @@
+<section id="deep">
+<p class="eyebrow">DEEP SLEEP · THE DEMO’S LEAD TOPIC</p>
+<h2>Per epoch, our deep-sleep calls are near expert level</h2>
+<div class="split">
+<div class="left">
+<table class="tbl" style="width:1020px;margin-top:0;font-size:24px">
+<tr><th style="width:44%">Who or what</th><th>Deep-sleep (N3) agreement</th></tr>
+<tr><td>Human experts, AASM programme</td><td>67.4 % agree on epochs the majority called N3</td></tr>
+<tr><td>Five experts vs their consensus</td><td>N3 F1 78.3 %</td></tr>
+<tr><td>Dreem headband (frontal EEG)</td><td>N3 F1 76.4 %</td></tr>
+<tr><td>Oura ring Gen3 (no EEG)</td><td>Epoch sensitivity 79.5 %; per night ICC 0.32</td></tr>
+<tr class="hl"><td>Our int8 model (20 nights)</td><td>Recall 0.80, precision 0.76</td></tr>
+</table>
+</div>
+<div class="right">
+<div class="kpi"><p class="num">+4.1 min</p><p class="small">bias: right on average</p></div>
+<div class="kpi warn"><p class="num">25.2 min</p><p class="small">off on a typical night (worst −63 min)</p></div>
+<div class="kpi"><p class="num">r 0.60</p><p class="small">tracks the experts night to night</p></div>
+</div>
+</div>
+<p class="body" style="margin-top:32px">Per night is what a user sees (“you had 45 min of deep sleep”), and it’s where the model is weakest.</p>
+<p class="source">Sources: docs/deep-sleep.md (literature refs 1, 2, 5), reports/sleep_model.md, reports/stage_minutes.md</p>
+<aside>Walkthrough (about 1.5 min): Deep sleep is the demo’s lead topic, so take this slide slowly. Read the table top to bottom as a ladder of agreement. Human experts in the AASM programme agree on only 67.4 percent of the epochs the majority called N3. Five experts against their consensus reach an N3 F1 of 78.3 percent. The Dreem headband, which uses frontal EEG like ours, reaches 76.4 percent. The Oura Ring catches 79.5 percent of deep-sleep epochs but its nightly totals agree poorly, ICC 0.32. Our int8 model, over 20 nights, has recall 0.80 and precision 0.76. Then the three numbers on the right: plus 4.1 minutes bias, so right on average; 25.2 minutes off on a typical night, worst 63 minutes; and r of 0.60 night to night. End on the bottom line: the per-night total is what a user sees, and it is where the model is weakest.
+
+Background: Deep sleep is scored on slow waves larger than 75 microvolts filling at least a fifth of a 30-second epoch. Even experts disagree on a third of the epochs the majority calls deep sleep, almost always calling them N2 instead. Per epoch our model is in that range. Per night it pulls every night toward the average: experts’ deep sleep ranges from 0.6 to 43 percent of sleep across these 20 nights, the model’s from 8.6 to 34 percent. The Oura ring shows the same pattern in its own validation study: right on average, poor agreement night by night. Our 20 training nights are all from people aged 25 to 34, and deep sleep shrinks with age.
+
+Acronyms and abbreviations first used on this slide: N3: non-rapid-eye-movement (NREM) sleep stage 3, deep or slow-wave sleep; r: Pearson correlation coefficient.</aside>
+</section>

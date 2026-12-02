@@ -1,0 +1,14 @@
+<section id="lessons">
+<p class="eyebrow">ENGINEERING LESSONS</p>
+<h2>Three things the board taught us that Python didn’t</h2>
+<div class="grid3" style="margin-top:56px">
+<div class="card" style="--i:0"><p class="tag">QUANTISATION</p><h3>Per-tensor, not per-channel</h3><p class="body">The Arduino TFLite Micro build needs per-tensor int8 quantisation, so the converter settings had to match the runtime, not just the Python interpreter.</p></div>
+<div class="card" style="--i:1"><p class="tag">TFLITE MICRO</p><h3>Copy the input every time</h3><p class="body">TFLite Micro reuses the input buffer, so the input has to be copied in before every inference, or a stale or overwritten input gets classified.</p></div>
+<div class="card" style="--i:2"><p class="tag">FILTERS</p><h3>Double precision for the filters</h3><p class="body">32-bit float filters weren’t accurate enough: skew came out at 2.3× its tolerance. The filters now run in double, at 17 µs per sample.</p></div>
+</div>
+<p class="body" style="margin-top:40px">Common thread: test on the board against exact Python reference outputs, not just “it runs”.</p>
+<p class="source">Sources: docs/briefs/2026-11-21-feature-parity.md, docs/briefs/2026-11-21-int8-sleep-model.md</p>
+<aside>Walkthrough (about 1 min): Three lessons the board taught that Python did not. Quantisation: the Arduino build of TFLite Micro needs per-tensor int8 quantisation, so the converter had to match the runtime, not just the Python interpreter. TFLite Micro reuses its input buffer, so the input must be copied in before every inference, or the model classifies stale data. Filters: 32-bit floats were not accurate enough, and skew came out at 2.3 times its tolerance, so the filters now run in double precision at 17 microseconds per sample. Close on the common thread at the bottom: test on the board against exact Python reference outputs, not just that it runs.
+
+Background: The float32 filter issue came from the 0.5 hertz high-pass filter, whose poles sit very close to the unit circle; the filtered samples were within tolerance, but skew, which is near zero in some windows, was not. The ESP32-S3 does double precision in software, but at 250 samples per second that still costs only 17 microseconds per sample.</aside>
+</section>

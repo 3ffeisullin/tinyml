@@ -1,0 +1,18 @@
+<section id="replay">
+<p class="eyebrow">WHOLE CHAIN ON THE BOARD · TASKS 6B AND 7A</p>
+<h2>A full night through the board gives Python’s stage every time</h2>
+<div class="grid3">
+<div class="card" style="--i:0"><p class="big">1,023</p><h3>Epochs replayed</h3><p class="small">8.53 h of subject 20, a night the model never saw, streamed over USB.</p></div>
+<div class="card" style="--i:1"><p class="big">100 %</p><h3>Stage agreement</h3><p class="small">0 epochs differ between the board and Python.</p></div>
+<div class="card" style="--i:2"><p class="big">7.5e-05</p><h3>Worst feature error</h3><p class="small">Relative, over all epoch features (99th percentile 2.5e-07).</p></div>
+<div class="card" style="--i:3"><p class="big">97.85 %</p><h3>Int8 outputs identical</h3><p class="small">The rest differ by at most 8 LSB and never change the stage.</p></div>
+<div class="card" style="--i:4"><p class="big">281 ms</p><h3>Per 30 s epoch</h3><p class="small">Median board time (max 287 ms), about 100× faster than real time.</p></div>
+<div class="card" style="--i:5"><p class="big">0 · 0 · 0</p><h3>Live acquisition</h3><p class="small">Missed samples, I2C errors, queue overflows in a 335 s test-ADC run.</p></div>
+</div>
+<p class="source">Sources: reports/replay_sc20.md, reports/xiao_live_fake_2026-11-22.txt</p>
+<aside>Walkthrough (about 1 min): This is the strongest proof slide; read the six tiles. 1,023 epochs replayed: 8.53 hours of subject 20, a night the model never saw, streamed over USB. 100 percent stage agreement: not one epoch differs between the board and Python. The worst feature error is 7.5 times ten to the minus 5, relative. 97.85 percent of int8 outputs are identical, and the rest differ by at most 8 LSB without ever changing the stage. Each 30-second epoch takes a median 281 milliseconds on the board, about a hundred times faster than real time. And the live acquisition run had zero missed samples, zero I2C errors and zero queue overflows.
+
+Background: Raw samples go into the board and a sleep stage comes out: filters, one-second window features, 30-second epoch summaries, running standardisation, the three-epoch stack and the int8 model, all on the XIAO. The acquisition firmware puts the ADS1115 read on core 0, woken by the data-ready pin, and the processing on core 1. It was tested with a timer standing in for the ADC; the real ADS1115’s reads, interrupt and sample rate are proved only once the parts arrive.
+
+Acronyms and abbreviations first used on this slide: LSB: least significant bit, here one step of the int8 output; h: hours.</aside>
+</section>

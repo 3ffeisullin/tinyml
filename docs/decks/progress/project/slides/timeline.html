@@ -1,0 +1,20 @@
+<section id="timeline">
+<p class="eyebrow">REMAINING WORK</p>
+<h2>Parts on Tuesday, demo on Friday 12-04</h2>
+<div class="tl">
+<div class="tl-step" style="--i:0"><p class="tl-date">Done 11-23 to 11-30</p><h3>Merged, Plan B, docs</h3><p class="small">PRs #3–#20 in master, incl. the model comparison (#19); Plan B rehearsed 11-23 and timed again 11-30; ring synced.</p></div>
+<div class="tl-step parts" style="--i:1"><p class="tl-date">Tue 2026-12-01</p><h3>Parts arrive, bring-up</h3><p class="small">ADS1115 found, real sample rate, gain calibration, quality thresholds.</p></div>
+<div class="tl-step" style="--i:2"><p class="tl-date">Wed 12-02 · Thu 12-03</p><h3>Plan A dry runs</h3><p class="small">First run with the headband, then a full timed run; Plan A or B decided Thursday evening.</p></div>
+<div class="tl-step demo" style="--i:3"><p class="tl-date">Fri 2026-12-04</p><h3>Demo</h3><p class="small">Plan A if the dry runs pass; Plan B, rehearsed 11-23 and 11-30, stays the fallback.</p></div>
+</div>
+<div class="after">
+<p class="tag">AFTER THE DEMO</p>
+<p class="body">GRU sleep model on the board (C2c) · slow-wave and spindle features (REQ-FEAT-12) · raw-EEG network (C4) · overnight recording on battery (no Wi-Fi code yet; the biggest block left) · EEG–Oura alignment and Oura’s terms · hub in Docker · smaller items</p>
+</div>
+<p class="source">Sources: docs/STATUS.md §0, §5; docs/bringup.md; docs/deep-sleep.md §6</p>
+<aside>Walkthrough (about 1 min): Read the timeline left to right. Done, November 23 to 30: PRs 3 to 20 in master, including the model comparison, Plan B rehearsed on the 23rd and timed again on the 30th, and the ring synced. Tuesday December 1: parts arrive and bring-up: find the ADS1115, measure the real sample rate, calibrate the gain and set the quality thresholds. Wednesday and Thursday: Plan A dry runs, the first with the headband and then a full timed run, with the Plan A or B decision Thursday evening. Friday: the demo. Then the after-the-demo line: GRU on the board, slow-wave and spindle features, the raw-EEG network, overnight recording on battery, EEG–Oura alignment and Oura’s terms, and the hub in Docker.
+
+Background: The demo moved from November 27 to December 4 because the Pill and ADS1115 now arrive on Tuesday December 1. Tasks 6b, 7a, 7d and 5 are done, and the signal-quality warning is built; its thresholds are set at bring-up step 7. After the demo, the overnight recording is the largest remaining piece, and it’s what makes a same-night comparison with the Oura ring possible.
+
+Acronyms and abbreviations first used on this slide: Docker: container software to run the hub’s services (not an abbreviation).</aside>
+</section>

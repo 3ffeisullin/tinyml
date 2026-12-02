@@ -1,0 +1,22 @@
+<section id="device">
+<p class="eyebrow">ON THE XIAO ESP32-S3 · REQ-ML-04, REQ-FEAT-09</p>
+<h2>The board runs the model far inside its limits</h2>
+<div class="meters">
+<div class="meter"><p class="m-label">Inference time</p><div class="m-track"><div class="m-fill" style="width:8px"></div></div><p class="m-val"><b>224 µs</b> of a 50 ms limit (0.4 %)</p></div>
+<div class="meter"><p class="m-label">Tensor arena</p><div class="m-track"><div class="m-fill" style="width:22px"></div></div><p class="m-val"><b>956 B</b> of a 32 KB limit (2.9 %)</p></div>
+<div class="meter"><p class="m-label">Model size</p><div class="m-track"><div class="m-fill" style="width:73px"></div></div><p class="m-val"><b>6.3 KB</b> of a 64 KB limit (9.7 %)</p></div>
+<div class="meter"><p class="m-label">Model parity</p><div class="m-track"><div class="m-fill" style="width:760px"></div></div><p class="m-val"><b>5 / 5</b> outputs byte for byte</p></div>
+</div>
+<div class="facts">
+<div class="fact"><p class="num">6.5e-8</p><p class="small">filtered-sample error, of full scale (limit 1e-3)</p></div>
+<div class="fact"><p class="num">0.4 %</p><p class="small">of tolerance: worst of the 20 window features</p></div>
+<div class="fact"><p class="num">≈ 1 %</p><p class="small">of one core for filters, features and model</p></div>
+<div class="fact"><p class="num">11 % · 28 %</p><p class="small">of flash and RAM, live acquisition sketch</p></div>
+</div>
+<p class="source">Sources: reports/xiao_bench_2026-11-21.txt, xiao_feature_parity_2026-11-21.txt, xiao_live_fake_2026-11-22.txt</p>
+<aside>Walkthrough (about 1 min): Four bars against their limits. Inference takes 224 microseconds of a 50-millisecond budget, 0.4 percent. The tensor arena, the model’s working memory, uses 956 bytes of a 32-kilobyte limit. The model is 6.3 kilobytes of a 64-kilobyte limit. Then parity: all 5 outputs match the laptop byte for byte; the filtered samples differ by 6.5 times ten to the minus 8 of full scale, against a limit of one in a thousand; the worst of the 20 window features uses 0.4 percent of its tolerance. Overall the filters, features and model take about 1 percent of one core, and the live acquisition sketch uses 11 percent of flash and 28 percent of RAM.
+
+Background: All measured on the board on November 21, over USB from the laptop with no electrodes attached. The C++ filters and features were fed the same reference signal as Python and matched it. One caveat for honesty: the N3 test epoch is classified as N2 on the board, but that is the same answer the Python model gives, which is what parity means. Filtering costs 17 microseconds per sample and the window features 5.2 milliseconds per second.
+
+Acronyms and abbreviations first used on this slide: ms: milliseconds; RAM: random-access memory.</aside>
+</section>
