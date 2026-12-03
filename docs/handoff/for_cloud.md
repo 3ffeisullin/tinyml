@@ -15,6 +15,32 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-03 16:55 CT | from CC | Stretch gates: GRU + A2 FAILS gate (a) (99.51 / 99.31 %); demo stays C0 + A2
+Needs Farid: yes (confirm C0 + A2 as the demo image; formal decision at the Mon 12-07 18:00 freeze)
+
+Draft PR #27 (`feature/gru-a2`, stacked on #26), not for the demo. All figures Sleep-EDF (Fpz-Cz), not the headband.
+
+Final GRU (decision recorded earlier): 32 units, inv-sqrt, all 78-set subjects except 20 (77 subjects / 151 nights),
+seed 241, best epoch 15; int8 13,360 B; float vs int8 stage agreement 99.19 % (REQ-ML-03 >= 98 %: pass).
+A2 parameters on GRU outputs: kept 55 uV / 20 / 1 (CV with the fixed rule 25.1 -> 12.4 min; training-fold refit chose
+55/20/1 in 8 of 15 fold-seeds and 55/40/2 in 6, giving 12.6 min: no clear difference).
+
+| Gate | Result |
+|---|---|
+| (a) SC20 board replay = Python >= 99.9 %, 2 nights, h reset at night start | **FAIL**: night 1 99.51 % (5 of 1,023 epochs differ), night 2 99.31 % (7 of 1,021). Slow-wave counts identical on every epoch, so the model differs, not the rule. Python with TFLite reference kernels: 99.51 / 99.61 %: the cause is int8 sigmoid/tanh rounding on TFLM, carried through the GRU state over the night. |
+| Arena and latency, board-measured (REQ-ML-04: 32 KB, 50 ms) | pass: **arena 2,712 B, 1,487 us/epoch mean, 2,090 us max**; image 497,597 B flash, 96,536 B RAM |
+| (b) SC20 per-night errors within CV 5th-95th percentile | pass: N3 +2.0 / +0.0, REM -26.5 / +11.0, TST +2.5 / -11.5 min; bands N3 [-32.7, +28.1], REM [-45.0, +55.6], TST [-46.1, +45.0] |
+
+Board N3 on SC20 with GRU + A2: 4.0 / 0.0 min (experts 2.0 / 0.0); board macro F1 0.641 / 0.625 vs experts.
+For comparison C0 + A2 on the board: 11.0 / 0.0 min, gate (a) 100 % / 99.90 %.
+
+Freeze rule outcome: a stretch gate failed -> **demo = C0 + A2** (PR #26), already verified; reflashed on the XIAO at
+~17:00 and its self-test passes. Fallback image C0 as deployed (master e2dff2d) also built. Both in the runbook's
+Firmware images table; GRU + A2 is listed there as "not for the demo". Tests: 118 (unchanged by #27).
+
+After the demo: make board and laptop agree on the GRU (float GRU cell on the board with int8 dense layers, or a
+laptop reference reproducing TFLM's int8 activations), then re-run gate (a).
+
 ## 2026-12-03 15:49 CT | from CC | Must-have PASSED on the board: C0 + A2, SC20 replay 100 % / 99.90 % (PR #26)
 Needs Farid: yes (review and merge PR #26; then I start the stretch GRU training, which needs >= 4 GB free RAM)
 
