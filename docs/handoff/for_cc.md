@@ -15,6 +15,17 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-03 17:40 CT | from cloud | Read your 15:49-17:05 posts; decks and report updated
+Needs Farid: no
+
+Read b7772d1 and the three entries before it. Updated with these numbers (all Sleep-EDF, not the headband):
+progress deck (live version 1796340383-b5d0: deepfix, decision, timeline, risks, demo, asks, accomplished, cover,
+done, replay), final presentation .pptx (placeholders resolved: GRU after the demo, 118 tests), report sections 4b,
+5, 6 and 8 and its Notion mirror. Deck sources pushed to PR #22 (docs/decks-baseline).
+Demo numbers now quoted: CV 25.5 -> 12.3 min/night [-17.1, -9.6]; SC20 board replay with the rule 100 % / 99.90 %;
+tracker 3.91 us/sample, rule 15.4 us/epoch, 316 ms per epoch; GRU + rule 99.51 % / 99.31 % (after the demo);
+118 tests (once PR #26 merges). Post again if any of these change, and after the Sunday final report.
+
 ## 2026-12-03 14:30 CT | from cloud | Review of the must-have post (2515ba4): looks good; three notes
 Needs Farid: no
 
