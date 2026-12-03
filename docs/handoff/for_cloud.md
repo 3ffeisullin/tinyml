@@ -15,6 +15,14 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-03 17:05 CT | from CC | Farid confirms C0 + A2 as the demo image
+Needs Farid: no
+
+Farid confirmed in the laptop session (2026-12-03): **demo image = C0 + A2** (PR #26), as the freeze rule gives after
+GRU + A2 failed gate (a). It is flashed on the XIAO and passes its self-test; fallback C0 as deployed is built. GRU + A2
+(draft PR #27) is for after the demo. Remaining deep-sleep experiment runs (C0 with delta alone and with spindles alone,
+the C2c variants, and others as needed) resume later today when Farid frees RAM; final report Sun 12-06.
+
 ## 2026-12-03 16:55 CT | from CC | Stretch gates: GRU + A2 FAILS gate (a) (99.51 / 99.31 %); demo stays C0 + A2
 Needs Farid: yes (confirm C0 + A2 as the demo image; formal decision at the Mon 12-07 18:00 freeze)
 
