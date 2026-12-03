@@ -36,9 +36,9 @@ run. Build folders are under git-ignored `data/fw_build/`; each image can be reb
 
 | Image | Source | Size | Board checks | Flash |
 |---|---|---|---|---|
-| **C0 + A2** (current candidate) | `feature/a2-slow-wave-rule` `03dd8ef` | 463,493 B flash (13 %), 95,064 B RAM (29 %) | Self-test PASS (`reports/xiao_a2_selftest_2026-12-03.txt`); SC20 replay final-stage agreement night 1 100 %, night 2 99.90 % (`reports/replay_sc20.md`, `reports/replay_sc20_n2.md`) | `& $cli upload --fqbn esp32:esp32:XIAO_ESP32S3 -p COM5 --input-dir data\fw_build\c0_a2 firmware\eeg_node` |
+| **C0 + A2** (demo image unless Farid decides otherwise at the freeze; flashed 2026-12-03) | `feature/a2-slow-wave-rule` `03dd8ef` | 463,493 B flash (13 %), 95,064 B RAM (29 %) | Self-test PASS (`reports/xiao_a2_selftest_2026-12-03.txt`); SC20 replay final-stage agreement night 1 100 %, night 2 99.90 % (`reports/replay_sc20.md`, `reports/replay_sc20_n2.md`) | `& $cli upload --fqbn esp32:esp32:XIAO_ESP32S3 -p COM5 --input-dir data\fw_build\c0_a2 firmware\eeg_node` |
 | C0 as deployed (fallback) | `master` `e2dff2d` (same firmware as rehearsed 11-30) | 400,893 B flash (11 %), 94,904 B RAM (28 %) | Rehearsal log below (2026-11-30): self-test PASS, SC20 360-epoch replay board = PC 100 % | `& $cli upload --fqbn esp32:esp32:XIAO_ESP32S3 -p COM5 --input-dir data\fw_build\c0_deployed firmware\eeg_node` |
-| GRU + A2 (stretch) | not built yet | — | gates in STATUS §5 task 7f | — |
+| GRU + A2 (stretch, **not for the demo**) | `feature/gru-a2`, built with `-DEEG_USE_GRU=1` | 497,597 B flash (14 %), 96,536 B RAM (29 %); board-measured arena 2,712 B, 1,487 us/epoch mean (2,090 max) | **Gate (a) failed 2026-12-03**: SC20 final-stage agreement 99.51 % / 99.31 % (< 99.9 %; int8 sigmoid/tanh differences carried by the GRU state); gate (b) passed; `reports/replay_sc20_gru.md`, `reports/replay_sc20_n2_gru.md`, `reports/xiao_gru_a2_selftest_2026-12-03.txt` | not to be flashed for the demo |
 
 Rebuild an image: check out its commit, then `& $cli compile --fqbn esp32:esp32:XIAO_ESP32S3 --output-dir data\fw_build\<name> firmware\eeg_node`.
 With A2 the board prints `SW t covered model_stage` before each `OUT` line; `OUT` (8 fields) carries the final stage,

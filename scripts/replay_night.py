@@ -39,11 +39,12 @@ from eegml.sleep_edf import STAGE_NAMES, device_epoch_features, device_segment, 
 
 EPOCH_N = int(round(EPOCH_S * FS))
 HEADER = ROOT / "firmware" / "eeg_node" / "sleep_model.h"
+GRU_HEADER = ROOT / "firmware" / "eeg_node" / "gru_model.h"
 LINE_FREQ = 50.0  # Sleep-EDF was recorded with 50 Hz mains
 CHUNK = 4096      # bytes per write; must match kChunk in eeg_node.ino
 
 
-def python_reference(seg32: np.ndarray, n_epochs: int):
+def python_reference(seg32: np.ndarray, n_epochs: int, model: str = "c0"):
     """Epoch features, int8 model outputs, model stages, slow-wave samples per epoch and final stages
     after the deep-sleep rule A2 (eegml.slow_waves), as the board should produce them."""
     offsets = np.arange(n_epochs) * EPOCH_N
@@ -51,10 +52,15 @@ def python_reference(seg32: np.ndarray, n_epochs: int):
     feats = device_epoch_features(seg64, offsets, LINE_FREQ)
     if np.isnan(feats).any():
         sys.exit("Error: an epoch has no full window; pick another subject.")
-    text = HEADER.read_text()
-    runner = sm.Int8Runner(bytes(sm.parse_header_array(text, "g_sleep_model").astype(np.uint8)))
-    xq = runner.quantise(sm.model_input(feats))
-    out = runner.predict_q(xq)
+    if model == "gru":  # int8 GRU step model, h = 0 at the night's start (eegml.gru_model, as the board)
+        from eegml import gru_model as gm
+        text = GRU_HEADER.read_text()
+        runner = gm.Int8Gru(bytes(sm.parse_header_array(text, "g_gru_model").astype(np.uint8)))
+        out = runner.run_night(gm.night_input(feats))
+    else:
+        text = HEADER.read_text()
+        runner = sm.Int8Runner(bytes(sm.parse_header_array(text, "g_sleep_model").astype(np.uint8)))
+        out = runner.predict_q(runner.quantise(sm.model_input(feats)))
     covered = sw.covered_samples(filters.apply(seg64, FilterSpec(line_freq=LINE_FREQ)), n_epochs)
     final = sw.deep_rule(out, float(runner.out_scale), int(runner.out_zero), covered)
     return feats, out, out.argmax(1), covered, final
@@ -168,6 +174,8 @@ def main():
     ap.add_argument("--port", default="COM5")
     ap.add_argument("--max-epochs", type=int, default=0, help="0 = whole night")
     ap.add_argument("--night", type=int, default=1, help="Sleep-EDF recording (1 or 2)")
+    ap.add_argument("--model", choices=["c0", "gru"], default="c0",
+                    help="the model the flashed image runs (gru: built with -DEEG_USE_GRU=1)")
     ap.add_argument("--out", type=Path, default=ROOT / "reports")
     a = ap.parse_args()
 
@@ -176,7 +184,7 @@ def main():
     print(f"Subject {a.subject}: {n} epochs ({n * EPOCH_S / 3600:.1f} h), {int((labels < 0).sum())} unscored, "
           f"{n * EPOCH_N * 4 / 1e6:.1f} MB to send", flush=True)
 
-    ref_feats, ref_out, ref_model, ref_cov, ref_stage = python_reference(seg32, n)
+    ref_feats, ref_out, ref_model, ref_cov, ref_stage = python_reference(seg32, n, a.model)
     log = []
     t0 = time.time()
     dev_feats, windows, dev_out, us, names = run_board(a.port, seg32, n, log)
@@ -189,9 +197,9 @@ def main():
 
     rel = np.abs(dev_feats - ref_feats) / (np.abs(ref_feats) + 1e-6)
     res = {
-        "subject": a.subject, "night": a.night, "epochs": int(n), "scored_epochs": int(scored.sum()),
+        "subject": a.subject, "night": a.night, "model": a.model, "epochs": int(n), "scored_epochs": int(scored.sum()),
         "hours": round(n * EPOCH_S / 3600, 2),
-        "in_training_set": a.subject < 20,
+        "in_training_set": a.subject < 20 if a.model == "c0" else a.subject != 20,  # GRU: all 78-set but 20
         "parity": {
             "windows_per_epoch": sorted(set(windows.tolist())),
             "feature_max_rel_error": float(np.nanmax(rel)),
@@ -218,7 +226,8 @@ def main():
         "wall_seconds": round(wall, 1),
     }
     a.out.mkdir(parents=True, exist_ok=True)
-    stem = f"replay_sc{a.subject:02d}" + (f"_n{a.night}" if a.night != 1 else "")
+    stem = (f"replay_sc{a.subject:02d}" + (f"_n{a.night}" if a.night != 1 else "")
+            + (f"_{a.model}" if a.model != "c0" else ""))
     (a.out / f"{stem}.json").write_text(json.dumps(res, indent=2))
     with open(a.out / f"{stem}.csv", "w", newline="") as fh:
         w = csv.writer(fh)
@@ -237,9 +246,9 @@ def report(r):
     pa, b, py = r["parity"], r["board_vs_hypnogram"], r["python_vs_hypnogram"]
     conf = ["| true \\ board | " + " | ".join(STAGE_NAMES) + " |", "|---|" + "---|" * 5]
     conf += [f"| {s} | " + " | ".join(map(str, row)) + " |" for s, row in zip(STAGE_NAMES, b["confusion"])]
-    held = "not in the model's training subjects (0–19): a held-out night" if not r["in_training_set"] \
+    held = ("not in the model's training subjects (C0: 0–19; GRU: every 78-set subject but 20): a held-out night") if not r["in_training_set"] \
         else "one of the model's training subjects, so accuracy is optimistic"
-    return f"""# Replay of Sleep-EDF subject {r['subject']}, night {r['night']}, through the XIAO (task 6b, rule A2)
+    return f"""# Replay of Sleep-EDF subject {r['subject']}, night {r['night']}, through the XIAO (model {r['model'].upper()}, rule A2)
 
 {r['epochs']} epochs ({r['hours']} h; {r['scored_epochs']} with a hypnogram stage, the rest are movement
 time or unscored and are processed but not scored), subject {r['subject']} is {held}. The laptop streamed the Fpz-Cz

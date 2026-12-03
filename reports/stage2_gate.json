@@ -1,0 +1,77 @@
+{
+ "reference": "C2c + A2 cross-validation, 78 subjects x 3 seeds, signed per-night errors (min)",
+ "n_values": 459,
+ "p5_p95": {
+  "N3": [
+   -32.74999999999999,
+   28.099999999999966
+  ],
+  "REM": [
+   -45.05,
+   55.64999999999995
+  ],
+  "TST": [
+   -46.15,
+   45.0
+  ]
+ },
+ "sc20": {
+  "night1": {
+   "gru": {
+    "errors": {
+     "N3": 2.0,
+     "REM": -26.5,
+     "TST": 2.5
+    },
+    "inside": {
+     "N3": true,
+     "REM": true,
+     "TST": true
+    },
+    "passes": true
+   },
+   "c0": {
+    "errors": {
+     "N3": 9.0,
+     "REM": -44.0,
+     "TST": -29.5
+    },
+    "inside": {
+     "N3": true,
+     "REM": true,
+     "TST": true
+    },
+    "passes": true
+   }
+  },
+  "night2": {
+   "gru": {
+    "errors": {
+     "N3": 0.0,
+     "REM": 11.0,
+     "TST": -11.5
+    },
+    "inside": {
+     "N3": true,
+     "REM": true,
+     "TST": true
+    },
+    "passes": true
+   },
+   "c0": {
+    "errors": {
+     "N3": 0.0,
+     "REM": -49.0,
+     "TST": -67.0
+    },
+    "inside": {
+     "N3": true,
+     "REM": false,
+     "TST": false
+    },
+    "passes": false
+   }
+  }
+ },
+ "gate_b_passes": true
+}

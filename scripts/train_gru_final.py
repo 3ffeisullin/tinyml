@@ -1,0 +1,114 @@
+"""Final GRU step model for the demo (Stage 2 stretch; REQ-ML-07 C2c, REQ-ML-03/04).
+
+Recipe as the PR #19 comparison (scripts/model_comparison.fit_seq / step_model / step_reps / step_int8):
+32 units, inv-sqrt class weights (the size and weighting chosen by cross-validation, Farid 2026-12-03),
+trained on every 78-set Sleep Cassette subject except subject 20, which stays unseen for the board replay.
+Early stopping on 3 training subjects, seed 241. int8 per-tensor step model; float vs int8 stage agreement
+(REQ-ML-03, >= 98 %) on SC20's two nights and on 10 training nights; writes firmware/eeg_node/gru_model.h
+(model, tensor roles, 16-epoch self-test vectors) and data/gru_final/gru32.tflite + gru32.json.
+
+    .\\venv\\Scripts\\python.exe scripts\\train_gru_final.py
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+import model_comparison as mc  # noqa: E402
+from eegml import gru_model as gm  # noqa: E402
+from eegml import sleep_model as sm  # noqa: E402
+
+SETTING = {"units": 32, "cw": "inv-sqrt"}
+HELD_OUT = 20
+SEED = 241
+OUT_DIR = ROOT / "data" / "gru_final"
+HEADER = ROOT / "firmware" / "eeg_node" / "gru_model.h"
+N_TEST = 16
+GRU_MODEL_VERSION = 1
+
+
+def arr(name, ctype, vals, align=False, fmt="{}"):
+    vals = [fmt.format(float(v)) if ctype == "float" else str(int(v)) for v in np.asarray(vals).ravel()]
+    body = ",\n  ".join(",".join(vals[i:i + 16]) for i in range(0, len(vals), 16))
+    return f"{'alignas(16) ' if align else ''}static const {ctype} {name}[] = {{\n  {body}\n}};"
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    t0 = time.time()
+    d = mc.load_set("78")
+    train = np.flatnonzero(d["subject"] != HELD_OUT)
+    held = np.flatnonzero(d["subject"] == HELD_OUT)
+    print(f"training on {len(np.unique(d['subject'][train]))} subjects / {len(np.unique(d['night'][train]))} nights "
+          f"({len(train)} epochs); held out: subject {HELD_OUT} ({len(np.unique(d['night'][held]))} nights)", flush=True)
+    model, best_epoch = mc.fit_seq("C2c", SETTING, d, train, SEED)
+    print(f"trained: best epoch {best_epoch}, {time.time() - t0:.0f} s", flush=True)
+    ks, info = mc.step_model("C2c", model)
+    s, e = mc.night_spans(d, held)[0]
+    diff = float(np.abs(mc.run_night("C2c", info, d["z30"][s:e], mc.keras_step_fn(ks))
+                        - mc.seq_predict(model, d, np.arange(s, e))).max())
+    if diff > 1e-3:
+        sys.exit(f"Error: step model differs from the sequence model ({diff:.2e})")
+    reps = mc.step_reps("C2c", info, ks, d, train, np.random.default_rng(SEED))
+    tfl = mc.step_int8(ks, reps)
+    if sm.per_channel_tensors(tfl):
+        sys.exit("Error: per-channel tensors in the int8 model (the XIAO needs per-tensor).")
+    g = gm.Int8Gru(tfl)
+    assert g.units == SETTING["units"] and g.n_features == sm.N_FEATURES
+
+    # float vs int8 stage agreement (REQ-ML-03): SC20's nights and 10 training nights
+    rng = np.random.default_rng(SEED)
+    spans_train = mc.night_spans(d, train)
+    check = mc.night_spans(d, held) + [spans_train[i] for i in rng.choice(len(spans_train), 10, replace=False)]
+    agree = {}
+    for s, e in check:
+        pf = mc.seq_predict(model, d, np.arange(s, e)).argmax(1)
+        pq = g.run_night(d["z30"][s:e]).argmax(1)
+        agree[d["keys"][d["night"][s]]] = float((pf == pq).mean())
+    all_agree = float(np.average(list(agree.values()), weights=[e - s for s, e in check]))
+    print(f"float vs int8 stage agreement: {all_agree:.4f} " + str({k: round(v, 4) for k, v in agree.items()}))
+    if all_agree < 0.98:
+        sys.exit("Error: float vs int8 agreement below 98 % (REQ-ML-03).")
+
+    # self-test vectors: the first N_TEST epochs of the first training night, h from zero
+    s, _ = spans_train[0]
+    zt = d["z30"][s:s + N_TEST].astype(np.float32)
+    qt = g.run_night(zt)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    (OUT_DIR / "gru32.tflite").write_bytes(tfl)
+    from train_sleep_model import arena_estimate
+    meta = {"setting": SETTING, "seed": SEED, "held_out_subject": HELD_OUT, "best_epoch": best_epoch,
+            "train_subjects": int(len(np.unique(d["subject"][train]))),
+            "train_nights": int(len(np.unique(d["night"][train]))), "train_epochs": int(len(train)),
+            "int8_bytes": len(tfl), "arena_estimate": arena_estimate(tfl)["recommended_arena_bytes"],
+            "float_int8_agreement": all_agree, "agreement_by_night": agree,
+            "in_scale": [float(g.x_in["quantization"][0]), float(g.h_in["quantization"][0])],
+            "out_scale": [g.out_scale, float(g.h_out["quantization"][0])], "seconds": round(time.time() - t0)}
+    (OUT_DIR / "gru32.json").write_text(json.dumps(meta, indent=1))
+    in_idx, out_idx = sorted(g.in_roles), sorted(g.out_roles)
+    h = ["// Generated by scripts/train_gru_final.py -- do not edit.",
+         f"// Final GRU step model (C2c): {SETTING['units']} units, inv-sqrt class weights, trained on all 78-set",
+         f"// Sleep Cassette subjects except {HELD_OUT} ({meta['train_nights']} nights), seed {SEED}; int8 per-tensor.",
+         f"// float vs int8 stage agreement {all_agree:.4f} (SC20 + 10 training nights).",
+         "#pragma once", "#include <stdint.h>", "",
+         f"#define GRU_MODEL_VERSION {GRU_MODEL_VERSION}", f"#define GRU_UNITS {g.units}",
+         f"#define GRU_N_FEATURES {g.n_features}", f"#define GRU_MODEL_BYTES {len(tfl)}",
+         "// tensor index -> role (inputs: 0 = features, 1 = h; outputs: 0 = stage probabilities, 1 = new h)",
+         arr("gru_in_tensor", "int", in_idx), arr("gru_in_role", "int", [g.in_roles[i] for i in in_idx]),
+         arr("gru_out_tensor", "int", out_idx), arr("gru_out_role", "int", [g.out_roles[i] for i in out_idx]),
+         arr("g_gru_model", "unsigned char", np.frombuffer(tfl, np.uint8), align=True),
+         f"// self-test: {N_TEST} consecutive epochs from h = 0, expected int8 stage outputs",
+         f"#define GRU_TEST_N {N_TEST}",
+         arr("gru_test_z", "float", zt, fmt="{:.9e}f"), arr("gru_test_q", "int8_t", qt), ""]
+    HEADER.write_text("\n".join(h), encoding="utf-8")
+    print(f"wrote {HEADER.relative_to(ROOT)} ({len(tfl)} bytes model) and {OUT_DIR.relative_to(ROOT)}; "
+          f"{time.time() - t0:.0f} s total")
+
+
+if __name__ == "__main__":
+    main()
