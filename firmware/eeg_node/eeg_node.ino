@@ -115,6 +115,53 @@ ParityResult feature_parity(bool verbose) {
   return r;
 }
 
+// ---------------- slow waves + deep-sleep rule A2 (REQ-FEAT-12 partial) ----------------
+// Covered slow-wave samples per epoch from the board's own 60 Hz chain on tv_sw_raw_uv must equal
+// Python's exactly, and the rule must reproduce all TV_RULE_N stage cases. Timing: the chain alone vs
+// the chain + slow-wave tracker over the same samples gives the tracker's extra cost per sample.
+bool sw_rule_test(bool verbose) {
+  long got[TV_SW_N_EPOCHS] = {};
+  eeg::BiquadCascade c;
+  eeg::SlowWaveTracker sw;
+  uint32_t t_pass[2] = {0, 0};
+  for (int pass = 0; pass < 2; pass++) {
+    c.init(EEG_SOS_60, EEG_N_SOS_60);
+    sw.init();
+    volatile float sink = 0;
+    const uint32_t t0 = micros();
+    for (long n = 0; n < TV_SW_N_SAMPLES; n++) {
+      const float f = c.process(tv_sw_raw_uv[n]);
+      if (pass == 1) {
+        sw.push(f, n);
+        if ((n + 1) % EEG_EPOCH == 0) got[n / EEG_EPOCH] = sw.take_epoch();
+      } else {
+        sink = sink + f;
+      }
+    }
+    t_pass[pass] = micros() - t0;
+  }
+  bool ok = true;
+  for (int e = 0; e < TV_SW_N_EPOCHS; e++) if (got[e] != tv_sw_covered[e]) ok = false;
+  const float us_sample = ((float)t_pass[1] - (float)t_pass[0]) / TV_SW_N_SAMPLES;
+  int rules_ok = 0;
+  const uint32_t t1 = micros();
+  for (int i = 0; i < TV_RULE_N; i++) {
+    int model;
+    const int s = eeg::deep_rule(tv_rule_q + 5 * i, TV_RULE_SCALE, TV_RULE_ZP, tv_rule_covered[i], &model);
+    if (s == tv_rule_stage[i]) rules_ok++;
+    else if (verbose) Serial.printf("  rule case %d: got %d want %d\n", i, s, tv_rule_stage[i]);
+  }
+  const float us_rule = (float)(micros() - t1) / TV_RULE_N;
+  if (rules_ok != TV_RULE_N) ok = false;
+  Serial.printf("SW SUMMARY %s: covered samples per epoch board", ok ? "PASS" : "FAIL");
+  for (int e = 0; e < TV_SW_N_EPOCHS; e++) Serial.printf(" %ld", got[e]);
+  Serial.print(" python");
+  for (int e = 0; e < TV_SW_N_EPOCHS; e++) Serial.printf(" %ld", (long)tv_sw_covered[e]);
+  Serial.printf(", rule %d/%d cases, slow-wave tracker %.2f us/sample (%.1f ms per 30 s epoch), rule %.1f us/epoch\n",
+                rules_ok, TV_RULE_N, us_sample, us_sample * EEG_EPOCH / 1000.0f, us_rule);
+  return ok;
+}
+
 // ---------------- sleep-model bench ----------------
 alignas(16) uint8_t tensor_arena[SLEEP_MODEL_ARENA_BYTES];
 tflite::MicroInterpreter* interpreter = nullptr;
@@ -207,13 +254,26 @@ eeg::EpochFeatures epoch_features(&features);
 eeg::ModelInput model_input;
 float replay_buf[EEG_EPOCH];
 
+// Slow-wave samples of recent epochs, by epoch index: the model input for epoch t can be emitted up to
+// SLEEP_MODEL_WARMUP_EPOCHS epochs after t completed (warm-up flush).
+constexpr int kCovRing = 16;
+static_assert(kCovRing > SLEEP_MODEL_WARMUP_EPOCHS, "ring too short for the warm-up");
+long covered_ring[kCovRing];
+
+void store_covered(long e, long covered) { covered_ring[e % kCovRing] = covered; }
+
+// Model, then the deep-sleep rule A2 on its int8 output. "SW t covered model_stage" carries the rule's
+// input and the model's own stage; "OUT t stage q0..q4" (8 fields, as before) carries the final stage.
 void run_model(long t, const float* in) {
   for (int i = 0; i < SLEEP_MODEL_N_INPUT; i++)
     input->data.int8[i] = eeg::quantise_input(in[i], input->params.scale, input->params.zero_point);
   if (interpreter->Invoke() != kTfLiteOk) { Serial.printf("ERR invoke %ld\n", t); return; }
   const int8_t* q = output->data.int8;
-  Serial.printf("OUT %ld %s %d %d %d %d %d\n", t, SLEEP_MODEL_STAGES[argmax(q, SLEEP_MODEL_N_CLASSES)],
-                q[0], q[1], q[2], q[3], q[4]);
+  const long covered = covered_ring[t % kCovRing];
+  int model_stage;
+  const int stage = eeg::deep_rule(q, output->params.scale, output->params.zero_point, covered, &model_stage);
+  Serial.printf("SW %ld %ld %s\n", t, covered, SLEEP_MODEL_STAGES[model_stage]);
+  Serial.printf("OUT %ld %s %d %d %d %d %d\n", t, SLEEP_MODEL_STAGES[stage], q[0], q[1], q[2], q[3], q[4]);
 }
 
 // The USB CDC receive buffer (8 KB) drops data when the host sends faster than it is read, so the
@@ -240,6 +300,7 @@ void replay_epoch() {
   Serial.printf("FEAT %ld %d", e, epoch_features.last_window_count());
   for (int i = 0; i < eeg::kEpochFeatures; i++) Serial.printf(" %.9g", f[i]);
   Serial.println();
+  store_covered(e, epoch_features.last_covered());
   model_input.push(f, run_model);
   Serial.printf("ACK %ld %lu\n", e, (unsigned long)(micros() - t0));
 }
@@ -308,6 +369,7 @@ void live_poll() {
     any = true;
     if (epoch_features.push(uv, f)) {
       Serial.printf("EPOCH %ld %d\n", epoch_features.epochs() - 1, epoch_features.last_window_count());
+      store_covered(epoch_features.epochs() - 1, epoch_features.last_covered());
       model_input.push(f, run_model);
     }
     if (epoch_features.take_window(w, &start)) {
@@ -328,6 +390,7 @@ void self_tests() {
   Serial.printf("Vectors v%d: %d samples, %d windows x %d features\n", TV_VERSION, TV_N_SAMPLES,
                 TV_N_WINDOWS, TV_N_FEATURES);
   features_summary(true);
+  sw_rule_test(true);
   model_bench(true);
 }
 

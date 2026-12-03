@@ -1,0 +1,186 @@
+{
+  "subject": 20,
+  "night": 2,
+  "epochs": 1021,
+  "scored_epochs": 1021,
+  "hours": 8.51,
+  "in_training_set": false,
+  "parity": {
+    "windows_per_epoch": [
+      29
+    ],
+    "feature_max_rel_error": 1.2740490065198654e-05,
+    "feature_p99_rel_error": 2.28008730308068e-07,
+    "feature_worst": "skew_mean",
+    "int8_outputs_identical": 0.9637610186092067,
+    "int8_max_abs_diff": 15,
+    "model_stage_agreement": 0.9990205680705191,
+    "slow_wave_samples_identical": 1.0,
+    "slow_wave_max_abs_diff": 0,
+    "stage_agreement": 0.9990205680705191,
+    "stage_disagreements": 1
+  },
+  "deep_sleep_rule": "A2 (eegml.slow_waves): final stage = model stage, N2/N3 re-decided by slow waves",
+  "n3_minutes": {
+    "experts": 0.0,
+    "board": 0.0,
+    "python": 0.0,
+    "board_model_only": 21.5
+  },
+  "board_model_only_vs_hypnogram": {
+    "accuracy": 0.6082272282076395,
+    "macro_f1": 0.42595586675617253,
+    "recall": {
+      "W": 0.781,
+      "N1": 0.35,
+      "N2": 0.729,
+      "N3": 0.0,
+      "REM": 0.3
+    },
+    "confusion": [
+      [
+        168,
+        15,
+        6,
+        3,
+        23
+      ],
+      [
+        27,
+        42,
+        34,
+        0,
+        17
+      ],
+      [
+        75,
+        8,
+        349,
+        40,
+        7
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        78,
+        60,
+        7,
+        0,
+        62
+      ]
+    ]
+  },
+  "board_vs_hypnogram": {
+    "accuracy": 0.6474045053868757,
+    "macro_f1": 0.43591192028869663,
+    "recall": {
+      "W": 0.781,
+      "N1": 0.35,
+      "N2": 0.812,
+      "N3": 0.0,
+      "REM": 0.3
+    },
+    "confusion": [
+      [
+        168,
+        15,
+        9,
+        0,
+        23
+      ],
+      [
+        27,
+        42,
+        34,
+        0,
+        17
+      ],
+      [
+        75,
+        8,
+        389,
+        0,
+        7
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        78,
+        60,
+        7,
+        0,
+        62
+      ]
+    ]
+  },
+  "python_vs_hypnogram": {
+    "accuracy": 0.6464250734573947,
+    "macro_f1": 0.43434197425792026,
+    "recall": {
+      "W": 0.781,
+      "N1": 0.342,
+      "N2": 0.812,
+      "N3": 0.0,
+      "REM": 0.3
+    },
+    "confusion": [
+      [
+        168,
+        15,
+        9,
+        0,
+        23
+      ],
+      [
+        28,
+        41,
+        34,
+        0,
+        17
+      ],
+      [
+        75,
+        8,
+        389,
+        0,
+        7
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        78,
+        60,
+        7,
+        0,
+        62
+      ]
+    ]
+  },
+  "class_counts": {
+    "W": 215,
+    "N1": 120,
+    "N2": 479,
+    "N3": 0,
+    "REM": 207
+  },
+  "board_us_per_epoch": {
+    "median": 316337.0,
+    "max": 353852.0
+  },
+  "wall_seconds": 466.7
+}

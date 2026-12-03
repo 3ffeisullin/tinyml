@@ -45,3 +45,18 @@ def test_config_header_matches_python_config():
     sos = filters.design_sos(config.FilterSpec(line_freq=60.0))
     vals = [float(v) for v in h.split("EEG_SOS_60[30] = {")[1].split("}")[0].split(",")]
     assert vals == sos.ravel().tolist()  # bit-exact doubles
+
+
+def test_slow_wave_and_rule_vectors_are_current():
+    """REQ-FEAT-12 (partial): the board's slow-wave and rule-A2 self-test data match eegml now."""
+    stored = json.loads(etv.JSON_OUT.read_text())
+    fresh = etv.build()
+    for k in ("sw_covered", "rule_q", "rule_covered", "rule_stage"):
+        assert stored[k] == fresh[k], k
+    np.testing.assert_allclose(stored["sw_raw_uv"], fresh["sw_raw_uv"], rtol=1e-12)
+    assert all(c > 0 for c in stored["sw_covered"])          # both epochs have qualifying waves
+    assert {2, 3} <= set(stored["rule_stage"])                # the boundary is exercised
+    h = etv.CONFIG_H.read_text()
+    from eegml import config
+    assert f"#define EEG_SW_THRESHOLD_UV {config.SW_THRESHOLD_UV!r}" in h
+    assert f"#define EEG_DEEP_BETA {config.DEEP_RULE_BETA!r}" in h
