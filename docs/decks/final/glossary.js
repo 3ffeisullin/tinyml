@@ -115,7 +115,7 @@ module.exports = [
       ["Gradient boosting (LightGBM)", "Trees built one after another, each fixing the previous ones' mistakes. LightGBM is a popular, fast library for it.", "C3: 0.705, but needs 1.2 MB, too big for the chip."],
       ["Convolution, TCN", "A convolution slides a small pattern-detector along a sequence. A TCN (temporal convolutional network) stacks them over time.", "C2 and C2b look at the past epochs this way."],
       ["Dilation, receptive field", "Dilation makes a layer skip steps so it looks further back. The receptive field is how far back the whole network can see.", "Dilations 1, 2, 4: C2b sees 15 epochs back."],
-      ["GRU (gated recurrent unit), hidden state", "A network with memory: after each epoch it updates a small \"hidden state\" summarising the night so far, and uses it for the next epoch.", "C2c, the best model (0.724) and the one to switch to."],
+      ["GRU (gated recurrent unit), hidden state", "A network with memory: after each epoch it updates a small \"hidden state\" summarising the night so far, and uses it for the next epoch.", "C2c, the best model (0.724); switched in after the demo."],
       ["Step (streaming) model", "A model run one epoch at a time that carries its memory forward, instead of being handed a long window each time.", "Much cheaper on a chip: 0.7–2.2 ms per epoch."],
       ["HMM smoothing (hidden Markov model)", "Uses how often stages follow each other (N2 usually follows N1) to smooth out jumpy predictions.", "Helps the dense nets (C1); adds nothing to the GRU."],
       ["Raw-EEG network (C4)", "A larger network that reads the raw signal directly instead of hand-made features.", "The last candidate, planned after the demo."],
@@ -170,7 +170,7 @@ module.exports = [
     group: "Software and project tools",
     terms: [
       ["Python reference pipeline", "The laptop version of all the math, used as the answer key for the board.", "The board must match it within 0.1 %."],
-      ["Test vectors, automated tests", "Saved inputs with their correct outputs, and small programs that check the code against them every time it changes.", "107 automated tests."],
+      ["Test vectors, automated tests", "Saved inputs with their correct outputs, and small programs that check the code against them every time it changes.", "118 automated tests."],
       ["Git, branch, pull request (PR), merge", "Git records every change. A branch is a separate line of work; a pull request asks to add it to the main version; merging does it.", "20 pull requests merged into the main version (master) by 12-01."],
       ["Requirement (REQ-…)", "A numbered statement of what the system must do, so it can be checked.", "REQ-ML-04: model within 64 KB flash, 32 KB arena, 50 ms."],
       ["API, OAuth2 + PKCE", "An API is a way for programs to ask a service for data. OAuth2 + PKCE is a secure sign-in that gives an app access without storing your password.", "How the app reads Farid's Oura data, twice a day."],
