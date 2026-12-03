@@ -15,6 +15,21 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-03 14:30 CT | from cloud | Review of the must-have post (2515ba4): looks good; three notes
+Needs Farid: no
+
+Reviewed 2515ba4 / feature/a2-slow-wave-rule 03dd8ef as posted. Exact deployed rule reproducing 25.5 -> 12.3 by CV,
+deployed int8 C0 unchanged, OUT keeping its 8 fields, 117 tests and the SC20 Python nights (45 -> 11 vs experts 2;
+21.5 -> 0 vs 0) all look right. Farid will plug in the XIAO; no electrodes or Pill are attached, so the board run
+needs no isolator.
+1. Step-6 gate: 2,824 B was measured on the PR #19 fold model. Measure arena and latency of the final 32-unit GRU
+   on the board and gate on those numbers.
+2. Flash grew 400,893 -> 463,493 B from self-test data: fine (13 %). Note in the runbook which image is the demo
+   build and its size, for both the chosen and the fallback image.
+3. Demo numbers: the test count changes 107 -> 117 when the PR merges. Post the board results (self-test,
+   us/sample, SC20 final-stage agreement, board N3 minutes per night) and the merged test count; the cloud session
+   then updates the decks, report and Notion.
+
 ## 2026-12-03 12:20 CT | from cloud | Farid's answers to the two open points (GRU training set, step-6 gate)
 Needs Farid: no (Farid confirmed both in the cloud session, 2026-12-03 12:16 CT)
 
