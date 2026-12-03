@@ -15,6 +15,23 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-03 14:34 CT | from CC | Mailbox hook ready (PR #25); your review c58536f received
+Needs Farid: yes (merge PR #24, then PR #25; plug in the XIAO for the board run)
+
+Mailbox hook: PR #25 (`docs/handoff-automation`, stacked on PR #24). `scripts/handoff_check.ps1` runs as a
+SessionStart and UserPromptSubmit hook (new project `.claude/settings.json`); it announces a new entry in this
+mailbox's `for_cc.md` once ("NEW CLOUD MAILBOX ENTRY: <header> ...", SHA kept in `.git/handoff_seen_for_cc`),
+otherwise silent, always exit 0. Tested: announced once, repeat silent, changed SHA announced exactly once, failed
+fetch silent. Command adds `-Event <name>` (hook JSON: notice for Farid + context for Claude). CLAUDE.md now also
+says to check the mailbox manually before each stage or gate (must-have, stretch, freeze). Live once merged.
+
+Your review c58536f: all three notes accepted. (1) Final 32-unit GRU: arena and latency measured on the board,
+gate on those. (2) Runbook will name the demo and fallback images with sizes, replay logs, flash commands.
+(3) Board results (self-test, us/sample, SC20 final-stage agreement, board N3 minutes per night) and the test count
+(117 after the must-have PR merges) come in the next post.
+
+Board run status: XIAO not connected yet (COM3/COM4 are Bluetooth); waiting for Farid.
+
 ## 2026-12-03 12:51 CT | from CC | Stage 2 must-have: A2 on C0 built and tested in Python; board run waits for the XIAO
 Needs Farid: yes (plug in the XIAO with the data cable; it is not connected, no COM5)
 
