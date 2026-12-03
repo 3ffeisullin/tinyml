@@ -28,6 +28,22 @@ with one request: reduce the per-night deep-sleep error (experiments on Sleep-ED
 
 Plan B is rehearsed (2026-11-23) and needs nothing new, so it stays the fallback at every step.
 
+## Firmware images (decided at the Mon 12-07 18:00 freeze)
+
+Both images are kept built and verified; the freeze decides which one is flashed for the demo (Stage 2 rule:
+GRU + A2 if every stretch gate passes, else C0 + A2, else C0 as deployed). No code changes after the Tue 12-08 dry
+run. Build folders are under git-ignored `data/fw_build/`; each image can be rebuilt from its commit.
+
+| Image | Source | Size | Board checks | Flash |
+|---|---|---|---|---|
+| **C0 + A2** (demo image unless Farid decides otherwise at the freeze; flashed 2026-12-03) | `feature/a2-slow-wave-rule` `03dd8ef` | 463,493 B flash (13 %), 95,064 B RAM (29 %) | Self-test PASS (`reports/xiao_a2_selftest_2026-12-03.txt`); SC20 replay final-stage agreement night 1 100 %, night 2 99.90 % (`reports/replay_sc20.md`, `reports/replay_sc20_n2.md`) | `& $cli upload --fqbn esp32:esp32:XIAO_ESP32S3 -p COM5 --input-dir data\fw_build\c0_a2 firmware\eeg_node` |
+| C0 as deployed (fallback) | `master` `e2dff2d` (same firmware as rehearsed 11-30) | 400,893 B flash (11 %), 94,904 B RAM (28 %) | Rehearsal log below (2026-11-30): self-test PASS, SC20 360-epoch replay board = PC 100 % | `& $cli upload --fqbn esp32:esp32:XIAO_ESP32S3 -p COM5 --input-dir data\fw_build\c0_deployed firmware\eeg_node` |
+| GRU + A2 (stretch, **not for the demo**) | `feature/gru-a2`, built with `-DEEG_USE_GRU=1` | 497,597 B flash (14 %), 96,536 B RAM (29 %); board-measured arena 2,712 B, 1,487 us/epoch mean (2,090 max) | **Gate (a) failed 2026-12-03**: SC20 final-stage agreement 99.51 % / 99.31 % (< 99.9 %; int8 sigmoid/tanh differences carried by the GRU state); gate (b) passed; `reports/replay_sc20_gru.md`, `reports/replay_sc20_n2_gru.md`, `reports/xiao_gru_a2_selftest_2026-12-03.txt` | not to be flashed for the demo |
+
+Rebuild an image: check out its commit, then `& $cli compile --fqbn esp32:esp32:XIAO_ESP32S3 --output-dir data\fw_build\<name> firmware\eeg_node`.
+With A2 the board prints `SW t covered model_stage` before each `OUT` line; `OUT` (8 fields) carries the final stage,
+so the display needs no change. Deep-sleep figures from A2 are on Sleep-EDF (Fpz-Cz, true µV), not the headband.
+
 ## Safety first (REQ-SAFE-01..03), Plan A only
 
 Electrodes on a person only when nothing connected to the person's circuit touches mains:
@@ -42,8 +58,8 @@ Plan B has no electrodes and no restrictions.
 ## The day before (Tuesday 12-08)
 
 - [ ] `git checkout master && git pull`; `.\venv\Scripts\python.exe -m pytest` passes.
-- [ ] Flash the exact build that will be shown:
-      `& $cli upload --fqbn esp32:esp32:XIAO_ESP32S3 -p COM5 firmware\eeg_node` (`$cli` as in README).
+- [ ] Flash the image chosen at the freeze (see Firmware images; `$cli` as in README), then check its boot
+      self-test (`FEATURE SUMMARY PASS`, with A2 also `SW SUMMARY PASS`, `MODEL SUMMARY parity 5/5`).
 - [ ] Laptop charged to 100 % (Plan A on battery: the live part runs on battery).
 - [ ] Data cable (not a charge-only cable), USB isolator, headband, gel, wipes packed.
 - [ ] One full dry run of this runbook, timed.
@@ -176,4 +192,5 @@ macro F1 0.707. Next: overnight recordings next to the ring (phase D), deep-slee
 | 2026-11-30 | same | Replay, `--max-epochs 360`, timed twice | board = PC 100.0 %, experts 66.9 %, 286 ms/epoch both times; last epoch at **2 min 52 s** both times (172.5 s, 172.0 s) incl. ~10 s Python/TensorFlow start-up |
 | 2026-11-30 | same | Live, fake source, `--seconds 75` | 249.99 Hz, 0/0/0, fake-source check PASS, banner ⚠ mains hum (1.35×) with the "expected" note, relative alpha 0.78, clipped 0.0 %; first window ~6 s after start, stops and saves at 77 s |
 | 2026-11-30 | same | Oura screen, own data (latest night 11-30) and `--demo`, `--headless --save` | **1.3 s** each |
+| 2026-12-03 | `feature/a2-slow-wave-rule` `03dd8ef` (C0 + A2), flashed on the XIAO (COM5) | Boot self-test; SC20 full-night replay, nights 1 and 2 | self-test PASS: filters 6.5e-08, 0/20 features out of tolerance, slow-wave counts 2170/2910 = Python, rule 40/40, slow-wave tracker 3.91 µs/sample (29.3 ms/epoch), rule 15.4 µs/epoch, model 5/5, 225 µs, arena 956 B; replay night 1: 1,023 epochs, final stage = Python 100 %, slow-wave counts identical, N3 11.0 min (experts 2.0; C0 alone 45.0), 316 ms/epoch median, 472 s; night 2: 1,021 epochs, 99.90 % (1 epoch: model W/N1 near-tie, not the rule), N3 0.0 min (experts 0.0; C0 alone 21.5), 316 ms/epoch |
 | | | Plan A (headband) | not run: parts not arrived (12-03); only if brought up by Tue 12-08 |

@@ -106,7 +106,7 @@ def replay_source(q: queue.Queue, stop: threading.Event, subject: int, max_epoch
         q.put(("msg", f"Loading Sleep-EDF subject {subject} and computing the PC reference..."))
         seg32, labels = rn.prepare_night(subject, max_epochs)
         n = len(labels)
-        ref_feats, _, ref_stage = rn.python_reference(seg32, n)
+        ref_feats, _, _, _, ref_stage = rn.python_reference(seg32, n)  # final stage after rule A2
         board = port.lower() != "none"
         q.put(("night", {"subject": subject, "labels": labels, "ref_stage": ref_stage, "board": board}))
         if not board:

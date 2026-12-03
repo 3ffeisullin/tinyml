@@ -31,3 +31,25 @@ def test_messages_and_noise():
 
 def test_hypnogram_rows_cover_every_stage():
     assert sorted(STAGE_Y) == list(range(len(STAGES))) and sorted(STAGE_Y.values()) == [0, 1, 2, 3, 4]
+
+
+def test_replay_without_board_uses_final_stage(monkeypatch):
+    """--port none plays the PC reference; it must unpack python_reference and show the stage after rule A2."""
+    import queue
+    import threading
+
+    import numpy as np
+    import replay_night as rn
+
+    n = 3
+    monkeypatch.setattr(rn, "prepare_night", lambda subject, max_epochs: (np.zeros(n * 7500, np.float32),
+                                                                          np.array([2, 3, 3])))
+    model, final = np.array([2, 2, 3]), np.array([2, 3, 3])
+    monkeypatch.setattr(rn, "python_reference", lambda seg, m: (np.zeros((m, 30)), np.zeros((m, 5), int),
+                                                                model, np.zeros(m, int), final))
+    q = queue.Queue()
+    import demo_display as dd
+    dd.replay_source(q, threading.Event(), 20, n, "none", 0.0)
+    events = [q.get() for _ in range(q.qsize())]
+    assert [e[2] for e in events if e[0] == "out"] == final.tolist()
+    assert events[-1][0] == "done"

@@ -30,6 +30,13 @@
 // USB goes through the isolator, or the laptop runs on battery. REQ-SAFE-02 (refuse to record
 // while USB VBUS is present) needs a VBUS sense pin that the design doesn't have yet.
 // Self-tests run at boot and end with "READY". No sensor or electrodes are needed for 1-3.
+// Model selection at build time (Stage 2): the default image runs the int8 dense net C0 on [t, t-1, t-2];
+// building with --build-property compiler.cpp.extra_flags=-DEEG_USE_GRU=1 runs the int8 GRU step model
+// (gru_model.h, scripts/train_gru_final.py) on the current epoch's features with its hidden vector kept on
+// the board (reset at BEGIN and LIVE). Both apply the deep-sleep rule A2 to the model output.
+#ifndef EEG_USE_GRU
+#define EEG_USE_GRU 0
+#endif
 #include <Chirale_TensorFlowLite.h>
 #include "acquisition.h"
 #include "eeg_config.h"
@@ -37,6 +44,9 @@
 #include "eeg_pipeline.h"
 #include "feature_vectors_v1.h"
 #include "sleep_model.h"
+#if EEG_USE_GRU
+#include "gru_model.h"
+#endif
 #include "tensorflow/lite/micro/micro_interpreter.h"
 #include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
 #include "tensorflow/lite/schema/schema_generated.h"
@@ -113,6 +123,53 @@ ParityResult feature_parity(bool verbose) {
                     fmaxf(worst[0][f], worst[1][f]) <= 1.0f ? "" : "  FAIL");
   }
   return r;
+}
+
+// ---------------- slow waves + deep-sleep rule A2 (REQ-FEAT-12 partial) ----------------
+// Covered slow-wave samples per epoch from the board's own 60 Hz chain on tv_sw_raw_uv must equal
+// Python's exactly, and the rule must reproduce all TV_RULE_N stage cases. Timing: the chain alone vs
+// the chain + slow-wave tracker over the same samples gives the tracker's extra cost per sample.
+bool sw_rule_test(bool verbose) {
+  long got[TV_SW_N_EPOCHS] = {};
+  eeg::BiquadCascade c;
+  eeg::SlowWaveTracker sw;
+  uint32_t t_pass[2] = {0, 0};
+  for (int pass = 0; pass < 2; pass++) {
+    c.init(EEG_SOS_60, EEG_N_SOS_60);
+    sw.init();
+    volatile float sink = 0;
+    const uint32_t t0 = micros();
+    for (long n = 0; n < TV_SW_N_SAMPLES; n++) {
+      const float f = c.process(tv_sw_raw_uv[n]);
+      if (pass == 1) {
+        sw.push(f, n);
+        if ((n + 1) % EEG_EPOCH == 0) got[n / EEG_EPOCH] = sw.take_epoch();
+      } else {
+        sink = sink + f;
+      }
+    }
+    t_pass[pass] = micros() - t0;
+  }
+  bool ok = true;
+  for (int e = 0; e < TV_SW_N_EPOCHS; e++) if (got[e] != tv_sw_covered[e]) ok = false;
+  const float us_sample = ((float)t_pass[1] - (float)t_pass[0]) / TV_SW_N_SAMPLES;
+  int rules_ok = 0;
+  const uint32_t t1 = micros();
+  for (int i = 0; i < TV_RULE_N; i++) {
+    int model;
+    const int s = eeg::deep_rule(tv_rule_q + 5 * i, TV_RULE_SCALE, TV_RULE_ZP, tv_rule_covered[i], &model);
+    if (s == tv_rule_stage[i]) rules_ok++;
+    else if (verbose) Serial.printf("  rule case %d: got %d want %d\n", i, s, tv_rule_stage[i]);
+  }
+  const float us_rule = (float)(micros() - t1) / TV_RULE_N;
+  if (rules_ok != TV_RULE_N) ok = false;
+  Serial.printf("SW SUMMARY %s: covered samples per epoch board", ok ? "PASS" : "FAIL");
+  for (int e = 0; e < TV_SW_N_EPOCHS; e++) Serial.printf(" %ld", got[e]);
+  Serial.print(" python");
+  for (int e = 0; e < TV_SW_N_EPOCHS; e++) Serial.printf(" %ld", (long)tv_sw_covered[e]);
+  Serial.printf(", rule %d/%d cases, slow-wave tracker %.2f us/sample (%.1f ms per 30 s epoch), rule %.1f us/epoch\n",
+                rules_ok, TV_RULE_N, us_sample, us_sample * EEG_EPOCH / 1000.0f, us_rule);
+  return ok;
 }
 
 // ---------------- sleep-model bench ----------------
@@ -194,6 +251,78 @@ void model_bench(bool verbose) {
                 (unsigned long)worst, (unsigned)interpreter->arena_used_bytes());
 }
 
+#if EEG_USE_GRU
+// ---------------- GRU step model (Stage 2 stretch) ----------------
+// Inputs and outputs are found by tensor index -> role (gru_model.h), as firmware/step_replay does.
+static_assert(GRU_N_FEATURES == eeg::kEpochFeatures, "GRU input differs from the epoch features");
+constexpr int kGruArena = 8 * 1024;
+alignas(16) uint8_t gru_arena[kGruArena];
+tflite::MicroInterpreter* gru = nullptr;
+TfLiteTensor* gru_in[2] = {nullptr, nullptr};   // 0 = features, 1 = h
+TfLiteTensor* gru_out[2] = {nullptr, nullptr};  // 0 = stage probabilities, 1 = new h
+float gru_h[GRU_UNITS];
+
+void gru_reset() { memset(gru_h, 0, sizeof gru_h); }
+
+float gru_dequant(int8_t q, const TfLiteTensor* t) { return ((float)q - (float)t->params.zero_point) * t->params.scale; }
+
+void gru_setup() {
+  Serial.printf("GRU model v%d, %d units, %d features, %d bytes\n", GRU_MODEL_VERSION, GRU_UNITS, GRU_N_FEATURES,
+                GRU_MODEL_BYTES);
+  const tflite::Model* model = tflite::GetModel(g_gru_model);
+  if (model->version() != TFLITE_SCHEMA_VERSION) halt("REFUSED: GRU TFLite schema mismatch");
+  static tflite::MicroMutableOpResolver<9> resolver;
+  resolver.AddFullyConnected(); resolver.AddSoftmax(); resolver.AddAdd(); resolver.AddMul();
+  resolver.AddSub(); resolver.AddLogistic(); resolver.AddTanh(); resolver.AddConcatenation();
+  static tflite::MicroInterpreter interp(model, resolver, gru_arena, kGruArena);
+  gru = &interp;
+  if (gru->AllocateTensors() != kTfLiteOk) halt("GRU AllocateTensors failed (arena too small?)");
+  const auto* sg = model->subgraphs()->Get(0);
+  for (int i = 0; i < (int)gru->inputs_size(); i++) {
+    const int tidx = sg->inputs()->Get(i);
+    for (int k = 0; k < 2; k++) if (gru_in_tensor[k] == tidx) gru_in[gru_in_role[k]] = gru->input(i);
+  }
+  for (int j = 0; j < (int)gru->outputs_size(); j++) {
+    const int tidx = sg->outputs()->Get(j);
+    for (int k = 0; k < 2; k++) if (gru_out_tensor[k] == tidx) gru_out[gru_out_role[k]] = gru->output(j);
+  }
+  if (!gru_in[0] || !gru_in[1] || !gru_out[0] || !gru_out[1]) halt("GRU tensor roles not found");
+  if (gru_in[0]->bytes != GRU_N_FEATURES || gru_in[1]->bytes != GRU_UNITS || gru_out[0]->bytes != 5 ||
+      gru_out[1]->bytes != GRU_UNITS) halt("Unexpected GRU tensor shapes");
+  Serial.printf("GRU out scale %g zp %d, arena used %u / %d bytes\n", gru_out[0]->params.scale,
+                gru_out[0]->params.zero_point, (unsigned)gru->arena_used_bytes(), kGruArena);
+  gru_reset();
+}
+
+// One epoch: features z -> int8 stage outputs (in gru_out[0]); h updated in place.
+bool gru_step(const float* z) {
+  for (int i = 0; i < GRU_N_FEATURES; i++)
+    gru_in[0]->data.int8[i] = eeg::quantise_input(z[i], gru_in[0]->params.scale, gru_in[0]->params.zero_point);
+  for (int i = 0; i < GRU_UNITS; i++)
+    gru_in[1]->data.int8[i] = eeg::quantise_input(gru_h[i], gru_in[1]->params.scale, gru_in[1]->params.zero_point);
+  if (gru->Invoke() != kTfLiteOk) return false;
+  for (int i = 0; i < GRU_UNITS; i++) gru_h[i] = gru_dequant(gru_out[1]->data.int8[i], gru_out[1]);
+  return true;
+}
+
+void gru_bench() {
+  gru_reset();
+  int same = 0;
+  uint32_t worst = 0, total = 0;
+  for (int t = 0; t < GRU_TEST_N; t++) {
+    const uint32_t t0 = micros();
+    if (!gru_step(gru_test_z + t * GRU_N_FEATURES)) halt("GRU Invoke failed");
+    const uint32_t us = micros() - t0;
+    total += us; if (us > worst) worst = us;
+    same += memcmp(gru_out[0]->data.int8, gru_test_q + 5 * t, 5) == 0;
+  }
+  gru_reset();
+  Serial.printf("MODEL SUMMARY GRU parity %d/%d, mean %lu us, worst %lu us/epoch, arena used %u bytes\n", same,
+                GRU_TEST_N, (unsigned long)(total / GRU_TEST_N), (unsigned long)worst,
+                (unsigned)gru->arena_used_bytes());
+}
+#endif
+
 void features_summary(bool verbose) {
   ParityResult r = feature_parity(verbose);
   Serial.printf("FEATURE SUMMARY %s: filtered error %.2g of full scale, %d/%d features out of tolerance "
@@ -207,13 +336,39 @@ eeg::EpochFeatures epoch_features(&features);
 eeg::ModelInput model_input;
 float replay_buf[EEG_EPOCH];
 
+// Slow-wave samples of recent epochs, by epoch index: the model input for epoch t can be emitted up to
+// SLEEP_MODEL_WARMUP_EPOCHS epochs after t completed (warm-up flush).
+constexpr int kCovRing = 16;
+static_assert(kCovRing > SLEEP_MODEL_WARMUP_EPOCHS, "ring too short for the warm-up");
+long covered_ring[kCovRing];
+
+void store_covered(long e, long covered) { covered_ring[e % kCovRing] = covered; }
+
+// Model, then the deep-sleep rule A2 on its int8 output. "SW t covered model_stage" carries the rule's
+// input and the model's own stage; "OUT t stage q0..q4" (8 fields, as before) carries the final stage.
+// in = [z_t, z_t-1, z_t-2] (ModelInput); the GRU uses z_t only and keeps its own history in gru_h.
 void run_model(long t, const float* in) {
+#if EEG_USE_GRU
+  if (!gru_step(in)) { Serial.printf("ERR invoke %ld\n", t); return; }
+  const TfLiteTensor* out_t = gru_out[0];
+#else
   for (int i = 0; i < SLEEP_MODEL_N_INPUT; i++)
     input->data.int8[i] = eeg::quantise_input(in[i], input->params.scale, input->params.zero_point);
   if (interpreter->Invoke() != kTfLiteOk) { Serial.printf("ERR invoke %ld\n", t); return; }
-  const int8_t* q = output->data.int8;
-  Serial.printf("OUT %ld %s %d %d %d %d %d\n", t, SLEEP_MODEL_STAGES[argmax(q, SLEEP_MODEL_N_CLASSES)],
-                q[0], q[1], q[2], q[3], q[4]);
+  const TfLiteTensor* out_t = output;
+#endif
+  const int8_t* q = out_t->data.int8;
+  const long covered = covered_ring[t % kCovRing];
+  int model_stage;
+  const int stage = eeg::deep_rule(q, out_t->params.scale, out_t->params.zero_point, covered, &model_stage);
+  Serial.printf("SW %ld %ld %s\n", t, covered, SLEEP_MODEL_STAGES[model_stage]);
+  Serial.printf("OUT %ld %s %d %d %d %d %d\n", t, SLEEP_MODEL_STAGES[stage], q[0], q[1], q[2], q[3], q[4]);
+}
+
+void reset_model_state() {
+#if EEG_USE_GRU
+  gru_reset();
+#endif
 }
 
 // The USB CDC receive buffer (8 KB) drops data when the host sends faster than it is read, so the
@@ -240,6 +395,7 @@ void replay_epoch() {
   Serial.printf("FEAT %ld %d", e, epoch_features.last_window_count());
   for (int i = 0; i < eeg::kEpochFeatures; i++) Serial.printf(" %.9g", f[i]);
   Serial.println();
+  store_covered(e, epoch_features.last_covered());
   model_input.push(f, run_model);
   Serial.printf("ACK %ld %lu\n", e, (unsigned long)(micros() - t0));
 }
@@ -255,7 +411,7 @@ void live_start(acq::Source s) {
   const bool single = s == acq::Source::AdcSingleEnded;
   const float clip_fs = s == acq::Source::Fake ? 0.0f : acq::Acquisition::full_scale_uv(single);
   epoch_features.begin(EEG_SOS_60, EEG_N_SOS_60, 60.0f, clip_fs);
-  model_input.reset();
+  model_input.reset(); reset_model_state();  // GRU: h = 0 at each night start
   fake_checked = fake_bad = 0;
   fake_worst = 0;
   if (!acquisition.start(s)) {
@@ -308,6 +464,7 @@ void live_poll() {
     any = true;
     if (epoch_features.push(uv, f)) {
       Serial.printf("EPOCH %ld %d\n", epoch_features.epochs() - 1, epoch_features.last_window_count());
+      store_covered(epoch_features.epochs() - 1, epoch_features.last_covered());
       model_input.push(f, run_model);
     }
     if (epoch_features.take_window(w, &start)) {
@@ -328,7 +485,12 @@ void self_tests() {
   Serial.printf("Vectors v%d: %d samples, %d windows x %d features\n", TV_VERSION, TV_N_SAMPLES,
                 TV_N_WINDOWS, TV_N_FEATURES);
   features_summary(true);
+  sw_rule_test(true);
+#if EEG_USE_GRU
+  gru_bench();
+#else
   model_bench(true);
+#endif
 }
 
 void setup() {
@@ -337,7 +499,11 @@ void setup() {
   Serial.setTimeout(10000);
   delay(2000);
   Serial.println("\n=== eeg_node: feature parity + sleep-model bench + replay ===");
+#if EEG_USE_GRU
+  gru_setup();
+#else
   model_setup();
+#endif
   self_tests();
   if (!acquisition.begin()) halt("acquisition task did not start");
   Serial.printf("ADC %s at 0x%02X (SDA GPIO%d, SCL GPIO%d, RDY GPIO%d)\n",
@@ -369,7 +535,7 @@ void loop() {
     const float line = cmd.length() > 6 ? cmd.substring(6).toFloat() : 60.0f;
     if (line == 50.0f) epoch_features.begin(EEG_SOS_50, EEG_N_SOS_50, 50.0f);
     else epoch_features.begin(EEG_SOS_60, EEG_N_SOS_60, 60.0f);
-    model_input.reset();
+    model_input.reset(); reset_model_state();  // GRU: h = 0 at each night start
     Serial.printf("OK BEGIN %g\n", line == 50.0f ? 50.0f : 60.0f);
   } else if (cmd == "END") {
     model_input.finish(run_model);
