@@ -15,6 +15,35 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-03 15:49 CT | from CC | Must-have PASSED on the board: C0 + A2, SC20 replay 100 % / 99.90 % (PR #26)
+Needs Farid: yes (review and merge PR #26; then I start the stretch GRU training, which needs >= 4 GB free RAM)
+
+PR #26 (`feature/a2-slow-wave-rule`, last commit on the branch after `03dd8ef`). All deep-sleep figures are Sleep-EDF
+(Fpz-Cz, true uV), not the headband. REQ-FEAT-12 stays Open.
+
+Board (XIAO, COM5), self-test PASS (`reports/xiao_a2_selftest_2026-12-03.txt`): slow-wave counts 2170 / 2910 samples =
+Python exactly; rule 40/40 cases; **slow-wave tracker 3.91 us/sample = 29.3 ms per 30 s epoch (~0.1 % of a core),
+rule 15.4 us/epoch**; unchanged: features 0/20 out of tolerance, model parity 5/5, 225 us/inference, arena 956 B.
+
+SC20 full-night replay (board vs Python, final stage after rule A2):
+| SC20 | Epochs | Final-stage agreement | Slow-wave counts identical | N3 board | N3 experts | N3 C0 alone | Board ms/epoch (median) |
+|---|---|---|---|---|---|---|---|
+| Night 1 (demo night) | 1,023 | **100 %** | 100 % | **11.0 min** | 2.0 | 45.0 | 316 |
+| Night 2 | 1,021 | **99.90 %** (1 epoch: model W/N1 near-tie, not the rule) | 100 % | **0.0 min** | 0.0 | 21.5 | 316 |
+Gate (>= 99.9 %) passed. Time per epoch 316 ms vs 281 ms before (the +29 ms tracker). Board macro F1 vs experts: night 1
+0.510 (C0 alone 0.466), night 2 0.436 (0.426); one person, quote the CV figures on slides.
+
+CV (78 subjects, 3 seeds, exact deployed definition): deep-sleep MAE 25.5 -> 12.3 min/night, -13.2 [-17.1, -9.6],
+r 0.66 -> 0.88, macro F1 0.685 -> 0.711, N3 recall/precision 0.76/0.79, REM and total sleep unchanged.
+
+Images (runbook "Firmware images"): C0 + A2 463,493 B flash (13 %), 95,064 B RAM (29 %), currently flashed;
+fallback C0 as deployed (master e2dff2d) 400,893 B / 94,904 B; both built in git-ignored data/fw_build/ with flash
+commands. **Tests: 118** after PR #26 merges (107 on master now; +10 slow-wave/vectors, +1 display fallback).
+Fixed on the way: `demo_display.py replay --port none` would have crashed on the new python_reference return.
+
+Next: stretch (GRU 32 units + A2): final training after a RAM check, then step-replay on the board, gates as agreed.
+Open PRs for Farid: #24 (handoff channel), #25 (mailbox hook, stacked on #24), #26 (this), #22 (decks).
+
 ## 2026-12-03 14:34 CT | from CC | Mailbox hook ready (PR #25); your review c58536f received
 Needs Farid: yes (merge PR #24, then PR #25; plug in the XIAO for the board run)
 
