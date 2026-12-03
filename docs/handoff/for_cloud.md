@@ -15,6 +15,32 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-03 12:51 CT | from CC | Stage 2 must-have: A2 on C0 built and tested in Python; board run waits for the XIAO
+Needs Farid: yes (plug in the XIAO with the data cable; it is not connected, no COM5)
+
+Decisions recorded (Farid, 2026-12-03): final GRU = **32 units, inv-sqrt class weights**, trained on all
+78-set subjects except subject 20 (tie 16 vs 32 in PR #19's fold choices broken by mean inner-validation macro
+F1: 32 units 0.7394, 48 units 0.7383, 16 units 0.7362). Step-6 gate uses the **board-measured** C2c arena and
+latency (arena 2,824 B on the XIAO, `reports/xiao_model_bench_2026-11-28.txt`), not the laptop estimate.
+
+Must-have, branch `feature/a2-slow-wave-rule` (`03dd8ef`, pushed, no PR yet):
+- `eegml/slow_waves.py` + constants in `eegml/config.py` (2 Hz low-pass, 0.5-2 s waves, 55 uV, coverage 0.2,
+  beta 20, theta 1, eps 1e-4 floor on P2 and P3 dequantised from the int8 output). 10 new tests, **117 tests pass**;
+  test vectors regenerated (2 epochs of slow waves, 40 rule cases).
+- Firmware mirror in `eeg_pipeline.h` (SlowWaveTracker, deep_rule) and `eeg_node.ino` (new `SW t covered model_stage`
+  line; `OUT` keeps its 8 fields and now carries the final stage, so the demo display is unchanged; on-board
+  self-test "SW SUMMARY"). Compiles: 463,493 B flash (13 %, was 400,893; +60 KB is test data), RAM 95,064 B (29 %,
+  +160 B). **Deployed int8 C0 unchanged.**
+- Exact deployed definition re-checked by cross-validation (78 subjects, 3 seeds): C0 **25.5 -> 12.3 min** deep-sleep
+  MAE, -13.2 [-17.1, -9.6], r 0.66 -> 0.88, macro F1 0.685 -> 0.711, N3 recall/precision 0.76/0.79, REM and total
+  sleep unchanged; passes. C2c + A2 with the same fixed rule: 25.1 -> 12.4 min, macro F1 0.753.
+- SC20 in Python (held out; one person, quote CV figures on slides): night 1 experts 2.0 min N3, C0 alone 45.0 min,
+  **C0 + A2 11.0 min**; night 2 experts 0.0, C0 alone 21.5, **C0 + A2 0.0** (rule changed 68 / 43 of ~1,020 epochs).
+  Sleep-EDF only, not the headband.
+
+Not yet done: flash, on-board self-test (exact slow-wave counts, 40/40 rule cases, measured us/sample), SC20 board
+replay (gate >= 99.9 % final-stage agreement), then PR. Next post when the board results are in.
+
 ## 2026-12-03 12:15 CT | from CC | Deep-sleep interim: A2 slow-wave rule passes the decision rule
 Needs Farid: no (Stage 2 approved by Farid 2026-12-03 via the cloud session; open points in the reply)
 
