@@ -34,7 +34,9 @@ def log(*a):
 
 
 def base_P(cand):
-    return np.load(C.MC_WORK / "78" / f"{cand}.npz")["P_int8"].astype(np.float32)
+    """PR #19 base (C0, C2c) or one of this experiment's retrained arms (e.g. A1-C0-all)."""
+    f = C.WORK / f"{cand}.npz" if cand.startswith("A") else C.MC_WORK / "78" / f"{cand}.npz"
+    return np.load(f)["P_int8"].astype(np.float32)
 
 
 def save_arm(name, P, meta, n3_min=None):
@@ -64,11 +66,11 @@ def a2_apply(P, swf_t, beta, theta):
     return out
 
 
-def run_a2(d):
+def run_a2(d, bases=("C0", "C2c")):
     from sklearn.metrics import f1_score
     sp = C.splits(d)
     n_n = len(d["keys"])
-    for base in ("C0", "C2c"):
+    for base in bases:
         P = base_P(base)
         out = np.zeros(P.shape[:2], np.int8)
         folds = []
@@ -288,7 +290,7 @@ def main():
         return rep()
     d = C.load()
     if a.step == "a2":
-        run_a2(d)
+        run_a2(d, tuple(a.cand.split(",")) if a.cand else ("C0", "C2c"))
     elif a.step == "a2n":
         run_a2_nested(d)
     else:

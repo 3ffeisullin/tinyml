@@ -86,6 +86,8 @@ LABELS = {"C0": "C0 (deployed settings), argmax minutes", "C2c": "C2c GRU, argma
 def label(name, meta):
     if name in LABELS:
         return LABELS[name]
+    if name.startswith("A2-A"):
+        return "A2 rule on top of " + label(name[3:], meta)
     a3 = name.startswith("A3+")
     core = name[3:] if a3 else name
     parts = core.split("-")
