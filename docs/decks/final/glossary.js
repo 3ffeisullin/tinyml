@@ -37,7 +37,7 @@ module.exports = [
       ["Firmware", "The program that lives on a microcontroller.", "Ours is called eeg_node."],
       ["Mains, mains hum (60 Hz)", "Power from the wall socket. In the US it alternates 60 times a second and leaks into sensitive signals as a \"hum\".", "Removed with notch filters; also a safety risk."],
       ["USB isolator", "A device that passes USB data but blocks any electrical path from wall power to the person.", "Rule: electrodes on a person only on battery or through the isolator."],
-      ["Bring-up", "The first time new hardware is wired and powered, checked step by step.", "Planned for 2026-12-01, the day the Pill and ADC arrive."],
+      ["Bring-up", "The first time new hardware is wired and powered, checked step by step.", "As soon as the Pill and ADC arrive (delayed past 12-04)."],
     ],
   },
   {
@@ -171,11 +171,11 @@ module.exports = [
     terms: [
       ["Python reference pipeline", "The laptop version of all the math, used as the answer key for the board.", "The board must match it within 0.1 %."],
       ["Test vectors, automated tests", "Saved inputs with their correct outputs, and small programs that check the code against them every time it changes.", "107 automated tests."],
-      ["Git, branch, pull request (PR), merge", "Git records every change. A branch is a separate line of work; a pull request asks to add it to the main version; merging does it.", "19 pull requests merged into the main version (master) by 11-29."],
+      ["Git, branch, pull request (PR), merge", "Git records every change. A branch is a separate line of work; a pull request asks to add it to the main version; merging does it.", "20 pull requests merged into the main version (master) by 12-01."],
       ["Requirement (REQ-…)", "A numbered statement of what the system must do, so it can be checked.", "REQ-ML-04: model within 64 KB flash, 32 KB arena, 50 ms."],
       ["API, OAuth2 + PKCE", "An API is a way for programs to ask a service for data. OAuth2 + PKCE is a secure sign-in that gives an app access without storing your password.", "How the app reads Farid's Oura data, twice a day."],
       ["MQTT, InfluxDB, Grafana, Docker", "MQTT sends small messages over Wi-Fi; InfluxDB stores time-stamped data; Grafana draws dashboards; Docker packages programs to run anywhere.", "The planned home hub, after the demo."],
-      ["Plan A / Plan B", "Plan A: the demo with the live headband. Plan B: the same without the live signal, if the parts were late.", "Plan B rehearsed 11-23 and timed again 11-30; Plan A dry runs 12-02 and 12-03."],
+      ["Plan A / Plan B", "Plan A: the demo with the live headband. Plan B: the same without the live signal, if the parts were late.", "Plan B rehearsed 11-23 and timed again 11-30; demo on 12-09."],
     ],
   },
 ];

@@ -157,7 +157,7 @@ pres.addSection({ title: "How it works" });
 // 4 Electrodes + bring-up
 {
   const s = add("CONTENT", "How it works", "Three electrodes, one forehead-to-mastoid channel",
-    "(About 1 minute.) Three electrodes. The positive input sits on the forehead above the left eyebrow, position Fp1. The negative input is on the bone behind the opposite ear, the right mastoid. That forehead-to-mastoid lead is close to what sleep scorers use for deep sleep. The reference goes on the left mastoid or earlobe. The drawing faces you, so the person's left is on your right. Safety rule for the whole project: electrodes on a person only when the board runs on battery or through a USB isolator, and a projector or monitor plugged into the laptop counts as wall power. On the right are the bring-up measurements from December 1. [Fill in the measured values before the talk.]");
+    "(About 1 minute.) Three electrodes. The positive input sits on the forehead above the left eyebrow, position Fp1. The negative input is on the bone behind the opposite ear, the right mastoid. That forehead-to-mastoid lead is close to what sleep scorers use for deep sleep. The reference goes on the left mastoid or earlobe. The drawing faces you, so the person's left is on your right. Safety rule for the whole project: electrodes on a person only when the board runs on battery or through a USB isolator, and a projector or monitor plugged into the laptop counts as wall power. On the right are the bring-up measurements from [date of bring-up]. [Fill in the measured values before the talk.]");
   // head
   s.addShape(pres.shapes.OVAL, { x: 1.35, y: 1.6, w: 3.4, h: 4.3, fill: { color: C.background2 }, line: { color: C.accent5, width: 1.5 }, objectName: "head" });
   s.addShape(pres.shapes.OVAL, { x: 1.0, y: 3.35, w: 0.45, h: 0.95, fill: { color: C.background2 }, line: { color: C.accent5, width: 1.5 }, objectName: "ear right (viewer left)" });
@@ -170,7 +170,7 @@ pres.addSection({ title: "How it works" });
   s.addText([{ text: "IN− · right mastoid", options: { bold: true, breakLine: true } }, { text: "behind the opposite ear" }], { x: 0.6, y: 5.95, w: 2.8, h: 0.65, fontSize: 14, color: C.text1, isTextBox: true, margin: 0 });
   s.addText([{ text: "REF · left mastoid", options: { bold: true, breakLine: true } }, { text: "or the left earlobe" }], { x: 3.9, y: 5.95, w: 2.8, h: 0.65, fontSize: 14, color: C.text1, isTextBox: true, margin: 0 });
   // right: bring-up results
-  card(s, 7.2, 1.55, 5.5, 3.0, "Bring-up results, 2026-12-01", "Real sample rate: [__] Hz (target 250; the ADC clock is ±10 %)\nPill gain: [__] (placeholder was 1,000)\nResting output: [__] V (expected near 1.65 V)\nQuality thresholds set: [yes/no]", { bodySize: 14 });
+  card(s, 7.2, 1.55, 5.5, 3.0, "Bring-up results, [date]", "Real sample rate: [__] Hz (target 250; the ADC clock is ±10 %)\nPill gain: [__] (placeholder was 1,000)\nResting output: [__] V (expected near 1.65 V)\nQuality thresholds set: [yes/no]", { bodySize: 14 });
   card(s, 7.2, 4.75, 5.5, 1.75, "Safety rule", "Electrodes on a person only on battery or through the USB isolator. A projector counts as wall power.", { fill: "FBEBEE", headColor: C.accent4 });
 }
 
@@ -344,8 +344,8 @@ pres.addSection({ title: "Deep sleep" });
 // 14 Demo + live
 pres.addSection({ title: "Demo and the ring" });
 {
-  const s = add("CONTENT", "Demo and the ring", "The demo on 12-04: [Plan A with the live headband / Plan B]",
-    "(About 1 minute.) [Update after the demo.] The demo on December 4 had four parts: a held-out night staged by the board in about three minutes, identical to Python on every epoch; the live signal, where alpha power rises when the eyes close and the quality banner reacts to a blink; the Oura nights; and a one-minute summary. Plan B, rehearsed on November 23 and timed again on November 30 (replay 2 minutes 52 seconds, board equal to PC on every epoch), ran the same with the board's test source instead of the headband. The screenshot is the live screen on that test source, which is why its banner says mains hum: the test signal carries 60 hertz on purpose, and the quality check catches it. [Replace with a screenshot of the real headband signal if Plan A ran, and fill in the results on the right.]");
+  const s = add("CONTENT", "Demo and the ring", "The demo on 12-09: [Plan A with the live headband / Plan B]",
+    "(About 1 minute.) [Update after the demo.] The demo on December 9 had four parts: a held-out night staged by the board in about three minutes, identical to Python on every epoch; the live signal, where alpha power rises when the eyes close and the quality banner reacts to a blink; the Oura nights; and a one-minute summary. Plan B, rehearsed on November 23 and timed again on November 30 (replay 2 minutes 52 seconds, board equal to PC on every epoch), ran the same with the board's test source instead of the headband. The screenshot is the live screen on that test source, which is why its banner says mains hum: the test signal carries 60 hertz on purpose, and the quality check catches it. [Replace with a screenshot of the real headband signal if Plan A ran, and fill in the results on the right.]");
   s.addImage({ path: "img/demo_live_fake_2026-11-22.png", x: 0.6, y: 1.6, w: 7.6, h: 7.6 * 858 / 1540, altText: "Live demo screen: band powers each second, relative alpha, sample rate and signal checks", objectName: "live screen" });
   s.addText("Live screen on the board's test source, 2026-11-22 [replace with the headband]", { x: 0.6, y: 5.95, w: 7.6, h: 0.4, fontSize: 12, italic: true, color: C.accent6, isTextBox: true, margin: 0 });
   card(s, 8.5, 1.6, 4.2, 4.85, "Results on the day", "Plan run: [A / B]\nHeld-out night: 100 % board = Python\nAlpha with eyes closed: [rose / did not]\nQuality banner on a blink: [reacted / did not]\nOura segment: [own nights / sample nights]", { bodySize: 14 });
@@ -399,7 +399,7 @@ pres.addSection({ title: "Wrap-up" });
     s.addText(st[0], { x, y: 2.85, w: 1.9, h: 0.9, fontSize: 16, bold: true, color: C.text1, isTextBox: true, margin: 0, valign: "top" });
     s.addText(st[1], { x, y: 3.8, w: 1.9, h: 1.4, fontSize: 14, color: C.text1, isTextBox: true, margin: 0, valign: "top" });
   });
-  s.addText("Rule kept throughout: no change to the demo firmware or the deployed model before the demo; the GRU switch comes after.", { x: 0.6, y: 5.65, w: 12.1, h: 0.7, fontSize: 16, italic: true, color: C.text2, isTextBox: true, margin: 0 });
+  s.addText("Rule kept throughout: the demo firmware and model froze two days before the demo; the GRU switch comes after.", { x: 0.6, y: 5.65, w: 12.1, h: 0.7, fontSize: 16, italic: true, color: C.text2, isTextBox: true, margin: 0 });
   source(s, "Sources: docs/STATUS.md §5; reports/model_comparison.md");
 }
 
