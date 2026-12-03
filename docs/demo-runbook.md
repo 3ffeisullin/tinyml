@@ -1,11 +1,12 @@
-# Demo runbook: Friday 2026-12-04
+# Demo runbook: Wednesday 2026-12-09
 
 What to run, in what order, what to say, and what to do when something fails. Rehearsed on the laptop
 on 2026-11-23 from `master` (`c970443`) and again, timed, on 2026-11-30 from `master` (`1da730d`), Plan B end to end; results in [Rehearsal log](#rehearsal-log).
 
-- **Plan A** (parts arrive Tuesday 12-01, brought up and dry-run by Thursday 12-03): replayed night on the board → **live EEG from the
+- **Plan B is the default.** Plan A only if the parts arrive and are brought up by Tuesday 12-08.
+- **Plan A** (parts brought up and dry-run by Tuesday 12-08): replayed night on the board → **live EEG from the
   headband** → Oura screen.
-- **Plan B** (bring-up or the Plan A dry run not finished by Thursday 12-03): the same, with the live view on the board's fake
+- **Plan B** (default; parts not here or not brought up by Tuesday 12-08): the same, with the live view on the board's fake
   source instead of the headband.
 
 Total about 12–15 min plus questions. One board, one COM port: the replay and the live view run **one
@@ -13,15 +14,17 @@ after the other**, never at the same time (switching between them needs nothing;
 
 ## Schedule
 
-The demo moved from Friday 11-27 to Friday 12-04 (Farid, 2026-11-26) because the BioAmp EXG Pill and ADS1115
-arrive on Tuesday 12-01.
+The demo moved from Friday 11-27 to Friday 12-04 (Farid, 2026-11-26), then to **Wednesday 12-09**: the BioAmp EXG
+Pill and ADS1115 did not arrive on 12-01 (new date unknown). The project readout on Wednesday 12-03 was accepted,
+with one request: reduce the per-night deep-sleep error (experiments on Sleep-EDF, `docs/deep-sleep.md` §6).
 
 | Day | What |
 |---|---|
-| Tue 12-01 | Parts arrive. Bring-up per [`docs/bringup.md`](bringup.md): wiring, ADS1115 found, measured sample rate, `PILL_GAIN` calibration, quality thresholds (step 7) |
-| Wed 12-02 | First Plan A dry run with the headband (battery only, or the USB isolator); fix what it shows |
-| Thu 12-03 | Day-before checklist below, one full timed dry run. **Decide Plan A or B by Thursday evening** |
-| Fri 12-04 | Morning checklist, demo |
+| Wed 12-03 | Readout accepted; deep-sleep experiments start (Sleep-EDF only, no firmware or model change) |
+| Thu 12-04 – Sun 12-06 | Deep-sleep experiments; **Sun 12-06 evening:** results and decision rule; Farid decides whether a winner goes on the board |
+| Mon 12-07 | Bring-up per [`docs/bringup.md`](bringup.md) if the parts have arrived. **Freeze 18:00:** no firmware or model change after this; any run still going is stopped |
+| Tue 12-08 | Day-before checklist below, one full timed dry run. **Plan A only if the parts are brought up by Tuesday**; otherwise Plan B |
+| Wed 12-09 | Morning checklist, demo |
 
 Plan B is rehearsed (2026-11-23) and needs nothing new, so it stays the fallback at every step.
 
@@ -36,7 +39,7 @@ Electrodes on a person only when nothing connected to the person's circuit touch
 
 Plan B has no electrodes and no restrictions.
 
-## The day before (Thursday 12-03)
+## The day before (Tuesday 12-08)
 
 - [ ] `git checkout master && git pull`; `.\venv\Scripts\python.exe -m pytest` passes.
 - [ ] Flash the exact build that will be shown:
@@ -173,4 +176,4 @@ macro F1 0.707. Next: overnight recordings next to the ring (phase D), deep-slee
 | 2026-11-30 | same | Replay, `--max-epochs 360`, timed twice | board = PC 100.0 %, experts 66.9 %, 286 ms/epoch both times; last epoch at **2 min 52 s** both times (172.5 s, 172.0 s) incl. ~10 s Python/TensorFlow start-up |
 | 2026-11-30 | same | Live, fake source, `--seconds 75` | 249.99 Hz, 0/0/0, fake-source check PASS, banner ⚠ mains hum (1.35×) with the "expected" note, relative alpha 0.78, clipped 0.0 %; first window ~6 s after start, stops and saves at 77 s |
 | 2026-11-30 | same | Oura screen, own data (latest night 11-30) and `--demo`, `--headless --save` | **1.3 s** each |
-| | | Plan A (headband) | first dry run Wed 12-02, after bring-up on Tue 12-01 |
+| | | Plan A (headband) | not run: parts not arrived (12-03); only if brought up by Tue 12-08 |
