@@ -101,14 +101,14 @@ pres.addSection({ title: "Opening" });
 // 1b Accomplishments
 {
   const s = add("CONTENT", "Opening", "What was accomplished to date",
-    "(About 45 seconds.) Before the details, here is what has been accomplished to date, in eight points; each comes back later in the talk. I designed a single-channel EEG headband with about 100 dollars of parts that runs on battery. The whole processing chain, from raw samples to a sleep stage every 30 seconds, runs on the board and matches the Python reference exactly on a night the model never saw. I trained an 8-bit sleep model from scratch that beats a random-forest baseline, and found and fixed a calibration flaw that would have broken it live. A fair comparison of six models on 78 people, measured on the board, found a better model, a small GRU, which goes in after the demo. The deep-sleep result is honest: expert-level per epoch, about 25 minutes off per night, and I traced the cause. Around that sit the demo tools, the Oura app pulling my own ring data, and 107 automated tests.");
+    "(About 45 seconds.) Before the details, here is what has been accomplished to date, in eight points; each comes back later in the talk. I designed a single-channel EEG headband with about 100 dollars of parts that runs on battery. The whole processing chain, from raw samples to a sleep stage every 30 seconds, runs on the board and matches the Python reference exactly on a night the model never saw. I trained an 8-bit sleep model from scratch that beats a random-forest baseline, and found and fixed a calibration flaw that would have broken it live. A fair comparison of six models on 78 people, measured on the board, found a better model, a small GRU, which went into the demo only if it passed every check on the board [update after the 12-07 freeze]. For deep sleep I traced the cause of the 25-minute per-night error and a slow-wave rule cuts it to about 12 minutes [interim; update with the final report of 12-06]. Around that sit the demo tools, the Oura app pulling my own ring data, and 107 automated tests.");
   const items = [
     ["A single-channel EEG headband, about $100", "Pill amplifier → 16-bit ADC → XIAO ESP32-S3, 3.3 V, on battery."],
     ["The whole chain runs on the board", "Filters, features and an int8 model every 30 s; 100 % match with Python on an unseen night."],
     ["An 8-bit sleep model trained from scratch", "Macro F1 0.707 vs 0.680 for a random forest; 6.3 KB, 224 µs per epoch."],
     ["A calibration flaw found and fixed", "Start-of-night calibration fell to about 0.45; running statistics keep 0.71."],
-    ["A fair six-model comparison, 78 people", "Measured on the board: a small GRU scores 0.724 and goes in after the demo."],
-    ["An honest deep-sleep result", "Expert-level per epoch, ~25 min off per night; cause traced to per-night scaling."],
+    ["A fair six-model comparison, 78 people", "Measured on the board: a small GRU scores 0.724 [in the demo / after the demo]."],
+    ["Deep sleep: cause found and fixed", "Per-night scaling hid slow-wave size; a slow-wave rule cuts the error 25.5 → 12.3 min."],
     ["Demo tools and my own ring data", "Signal-quality warning, replay and live screens; Oura app pulls twice a day."],
     ["Tested and rehearsed", "107 automated tests pass; Plan B rehearsed and timed twice."],
   ];
@@ -277,7 +277,7 @@ pres.addSection({ title: "Results" });
     [{ text: "C3 LightGBM", options: { color: H.accent4 } }, { text: "No: needs 1.2 MB of flash (64 KB)", options: { color: H.accent4 } }],
   ];
   s.addTable(rows, { x: 7.5, y: 1.6, w: 5.2, colW: [1.9, 3.3], fontSize: 13, color: H.dk1, fontFace: "Calibri", border: { type: "solid", pt: 0.75, color: "D5D8E6" }, rowH: 0.52, valign: "middle", margin: 0.06 });
-  s.addText("Decision: switch to the GRU after the demo. Deep-sleep error barely moves (25.1 vs 25.5 min).", { x: 7.5, y: 5.95, w: 5.2, h: 0.6, fontSize: 14, bold: true, color: C.accent1, isTextBox: true, margin: 0 });
+  s.addText("Decision: GRU in the demo only if it passed every board gate [update]. Deep sleep barely moves (25.1 vs 25.5 min).", { x: 7.5, y: 5.95, w: 5.2, h: 0.6, fontSize: 14, bold: true, color: C.accent1, isTextBox: true, margin: 0 });
   source(s, "Sources: reports/model_comparison.md; reports/xiao_model_bench_2026-11-28.txt; reports/xiao_step_replay_2026-11-28.txt (78 people, 153 nights, 195,469 epochs)");
 }
 
@@ -327,7 +327,7 @@ pres.addSection({ title: "Deep sleep" });
 // 13 Why: scaling
 {
   const s = add("CONTENT", "Deep sleep", "Why: scaling each night to itself hides slow-wave size",
-    "(About 1 minute.) The cause. Deep sleep is defined by absolute size: waves over 75 microvolts. But the model sees each night standardised against itself, so a night with few big slow waves still has its own most delta-heavy epochs, and those get called deep sleep. That is why every night is pulled toward the average. The test: keep everything the same and change only the input scaling. Keeping the absolute microvolt level cuts the deep-sleep error from 24.6 to 20.4 minutes and raises the night-to-night correlation from 0.65 to 0.82, with no loss of macro F1. But REM and total sleep get worse. And in the 78-person comparison, no model got the deep-sleep error below about 23 minutes. So the limit is the features, not the model. The next step: keep per-night scaling and add calibrated, absolute slow-wave and spindle features. That needs the Pill's gain measured first, which is why the bench calibration matters.");
+    "(About 1 minute.) The cause. Deep sleep is defined by absolute size: waves over 75 microvolts. But the model sees each night standardised against itself, so a night with few big slow waves still has its own most delta-heavy epochs, and those get called deep sleep. That is why every night is pulled toward the average. The test: keep everything the same and change only the input scaling. Keeping the absolute microvolt level cuts the deep-sleep error from 24.6 to 20.4 minutes and raises the night-to-night correlation from 0.65 to 0.82, with no loss of macro F1. But REM and total sleep get worse. And in the 78-person comparison, no model got the deep-sleep error below about 23 minutes. So the limit is the features, not the model. The fix, on the right: a slow-wave rule brings absolute size back only for the N2-or-N3 decision, cutting the error from 25.5 to 12.3 minutes per night on 78 people, with REM and total sleep unchanged. [Interim; update on 12-06.] On the headband it needs the gain calibration.");
   const hdr = { bold: true, color: "FFFFFF", fill: { color: H.dk1 }, fontSize: 14 };
   const rows = [
     [{ text: "Input scaling (float net)", options: hdr }, { text: "Macro F1", options: hdr }, { text: "Deep-sleep error", options: hdr }, { text: "Deep-sleep r", options: hdr }, { text: "REM error", options: hdr }, { text: "Total-sleep error", options: hdr }],
@@ -337,7 +337,7 @@ pres.addSection({ title: "Deep sleep" });
   ];
   s.addTable(rows, { x: 0.6, y: 1.65, w: 12.1, colW: [3.6, 1.5, 1.85, 1.55, 1.6, 2.0], fontSize: 14, color: H.dk1, fontFace: "Calibri", border: { type: "solid", pt: 0.75, color: "D5D8E6" }, rowH: 0.6, valign: "middle", margin: 0.08 });
   card(s, 0.6, 4.4, 5.9, 2.05, "No model fixed it", "Across all 78-person candidates, the best deep-sleep error is about 23 min per night. The limit is the features, not the model.");
-  card(s, 6.8, 4.4, 5.9, 2.05, "Next: REQ-FEAT-12", "Keep per-night scaling, add calibrated absolute slow-wave and spindle features. Needs the Pill's gain measured on the bench first.", { fill: C.accent1, headColor: C.background1, bodyColor: C.background1 });
+  card(s, 6.8, 4.4, 5.9, 2.05, "Fix: a slow-wave rule, 25.5 → 12.3 min", "Re-decides N2 vs N3 from slow-wave coverage above 55 µV; 78 people, r 0.66 → 0.88. Interim, Sleep-EDF; headband needs gain calibration.", { fill: C.accent1, headColor: C.background1, bodyColor: C.background1 });
   source(s, "Sources: reports/deep_sleep_scale_ablation.md (20 people, 5 folds, mean absolute error per night); reports/model_comparison.md");
 }
 
@@ -390,8 +390,8 @@ pres.addSection({ title: "Wrap-up" });
 // 17 Next steps
 {
   const s = add("CONTENT", "Wrap-up", "Next: the GRU on the board, then real nights next to the ring",
-    "(About 1 minute.) The plan from here, in order. First, port the GRU into the demo firmware; it passes only if the board's stages match the laptop's on at least 99.9 percent of a replayed night. Second, an overnight recording on battery, the biggest remaining piece, because it makes the same-night comparison with the ring possible. Third, the slow-wave and spindle features for deep sleep, after the gain calibration. Fourth, the last candidate model, a network on the raw signal. Fifth, several paired nights with the ring. Sixth, the home hub with dashboards. [Update if any of these started after the demo.]");
-  const steps = [["GRU on the board", "Pass: ≥ 99.9 % stage agreement on a replayed night"], ["Overnight recording", "On battery; the biggest remaining piece"], ["Slow-wave features", "REQ-FEAT-12, after the gain calibration"], ["Raw-EEG network (C4)", "The last model candidate, using PSRAM"], ["Paired nights with the ring", "Headband and Oura, night by night"], ["Home hub", "MQTT, InfluxDB, Grafana in Docker"]];
+    "(About 1 minute.) The plan from here, in order. First, the GRU on the board, if it did not make the demo [update after the 12-07 freeze]; it passes only if the board's stages match the laptop's on at least 99.9 percent of a replayed night. Second, an overnight recording on battery, the biggest remaining piece, because it makes the same-night comparison with the ring possible. Third, the slow-wave rule on the headband, after the gain calibration and a mapping from our lead to Sleep-EDF's. Fourth, the last candidate model, a network on the raw signal. Fifth, several paired nights with the ring. Sixth, the home hub with dashboards. [Update if any of these started after the demo.]");
+  const steps = [["GRU on the board", "Pass: ≥ 99.9 % stage agreement on a replayed night"], ["Overnight recording", "On battery; the biggest remaining piece"], ["Slow-wave rule on the headband", "After the gain calibration (REQ-FEAT-12)"], ["Raw-EEG network (C4)", "The last model candidate, using PSRAM"], ["Paired nights with the ring", "Headband and Oura, night by night"], ["Home hub", "MQTT, InfluxDB, Grafana in Docker"]];
   s.addShape(pres.shapes.LINE, { x: 1.0, y: 2.35, w: 11.3, h: 0, line: { color: C.accent5, width: 2 }, objectName: "timeline line" });
   steps.forEach((st, i) => {
     const x = 0.6 + i * 2.05;
@@ -399,15 +399,15 @@ pres.addSection({ title: "Wrap-up" });
     s.addText(st[0], { x, y: 2.85, w: 1.9, h: 0.9, fontSize: 16, bold: true, color: C.text1, isTextBox: true, margin: 0, valign: "top" });
     s.addText(st[1], { x, y: 3.8, w: 1.9, h: 1.4, fontSize: 14, color: C.text1, isTextBox: true, margin: 0, valign: "top" });
   });
-  s.addText("Rule kept throughout: the demo firmware and model froze two days before the demo; the GRU switch comes after.", { x: 0.6, y: 5.65, w: 12.1, h: 0.7, fontSize: 16, italic: true, color: C.text2, isTextBox: true, margin: 0 });
+  s.addText("Rule kept throughout: the demo firmware and model froze two days before the demo, with a verified fallback image.", { x: 0.6, y: 5.65, w: 12.1, h: 0.7, fontSize: 16, italic: true, color: C.text2, isTextBox: true, margin: 0 });
   source(s, "Sources: docs/STATUS.md §5; reports/model_comparison.md");
 }
 
 // 18 Close
 {
   const s = add("SECTION_DARK", "Wrap-up", "Summary",
-    "(About 30 seconds, then questions.) To sum up. The whole chain, from raw samples to sleep stages, runs on a headband with about 100 dollars of parts and matches the reference on every epoch of an unseen night. A fair comparison of six models found a small GRU that scores 0.724 and runs correctly on the board. And deep sleep is right on average but about 25 minutes off per night; the comparison showed the features, not the model, set that limit, which points to calibrated slow-wave features as the next step. Thank you. I'm happy to take questions; the glossary at the end defines every technical term.");
-  const pts = [["Runs on the headband", "Raw samples to sleep stages on a board of about $100; 100 % match with the laptop on an unseen night."], ["Best model found", "A small GRU: 0.724 macro F1 on 78 people, verified on the board, switched in after the demo."], ["Deep sleep: honest limit", "Right on average, ~25 min off per night; the features set the limit, so slow-wave features are next."]];
+    "(About 30 seconds, then questions.) To sum up. The whole chain, from raw samples to sleep stages, runs on a headband with about 100 dollars of parts and matches the reference on every epoch of an unseen night. A fair comparison of six models found a small GRU that scores 0.724 and runs correctly on the board. And deep sleep: per-night scaling hid the slow-wave size, and a slow-wave rule cut the per-night error from about 25 to about 12 minutes [interim; update with the final numbers]; on the headband it needs the gain calibration. Thank you. I'm happy to take questions; the glossary at the end defines every technical term.");
+  const pts = [["Runs on the headband", "Raw samples to sleep stages on a board of about $100; 100 % match with the laptop on an unseen night."], ["Best model found", "A small GRU: 0.724 macro F1 on 78 people, verified on the board [in the demo / after]."], ["Deep sleep: cause fixed", "Per-night scaling hid slow-wave size; a slow-wave rule cuts the error 25.5 → 12.3 min (interim)."]];
   pts.forEach((p, i) => {
     const x = 0.8 + i * 4.0;
     s.addText(p[0], { x, y: 2.55, w: 3.6, h: 0.6, fontSize: 20, bold: true, color: C.accent2, isTextBox: true, margin: 0 });

@@ -12,7 +12,7 @@
 <p class="source">Sources: reports/sleep_model.md, stage_minutes.md, replay_sc20.md, xiao_live_fake_2026-11-22.txt; docs/STATUS.md</p>
 <aside>Walkthrough (about 1 min): Six results, one per tile; each gets its own slide later, so keep it brisk. 0.707 macro F1 for the int8 model, against 0.680 for the random forest, with float and int8 agreeing on 98.7 percent of epochs. 0.80 deep-sleep recall per epoch, near expert level, but about 25 minutes off per night. 100 percent: the whole chain on the board gives Python’s stage on all 1,023 epochs of a held-out night. Zero missed samples from the live acquisition firmware: 83,751 samples at 250.00 hertz in 335 seconds from a test ADC. Three laptop screens: replay, live signal and Oura. And 107 automated tests, all passing, including real Sleep-EDF data and the model export.
 
-Background: Six results, each detailed on the following slides. Everything here was done without the analogue parts, which arrive on December 1. All of it is merged into master as of November 29, and Plan B was rehearsed again, timed, on November 30, and the board firmware built from master compiles at 11 percent of flash and 28 percent of RAM.
+Background: Six results, each detailed on the following slides. Everything here was done without the analogue parts, the Pill now arrives on December 11. All of it is merged into master as of November 29, and Plan B was rehearsed again, timed, on November 30, and the board firmware built from master compiles at 11 percent of flash and 28 percent of RAM.
 
 Acronyms and abbreviations first used on this slide: Hz: hertz, cycles or samples per second; Sleep-EDF: a public sleep-recording dataset; EDF stands for European Data Format, the file format it uses.</aside>
 </section>

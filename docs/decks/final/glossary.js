@@ -37,7 +37,7 @@ module.exports = [
       ["Firmware", "The program that lives on a microcontroller.", "Ours is called eeg_node."],
       ["Mains, mains hum (60 Hz)", "Power from the wall socket. In the US it alternates 60 times a second and leaks into sensitive signals as a \"hum\".", "Removed with notch filters; also a safety risk."],
       ["USB isolator", "A device that passes USB data but blocks any electrical path from wall power to the person.", "Rule: electrodes on a person only on battery or through the isolator."],
-      ["Bring-up", "The first time new hardware is wired and powered, checked step by step.", "As soon as the Pill and ADC arrive (delayed past 12-04)."],
+      ["Bring-up", "The first time new hardware is wired and powered, checked step by step.", "ADC wired 12-01; the Pill (backordered) arrives 12-11, after the demo."],
     ],
   },
   {

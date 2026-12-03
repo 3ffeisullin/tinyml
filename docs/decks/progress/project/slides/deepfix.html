@@ -1,0 +1,28 @@
+<section id="deepfix">
+<p class="eyebrow">DEEP-SLEEP FIX · INTERIM, FINAL REPORT SUN 12-06 · SLEEP-EDF, NOT THE HEADBAND</p>
+<h2>A slow-wave rule halves the deep-sleep error</h2>
+<div class="split">
+<div class="left">
+<table class="tbl" style="width:1020px;margin-top:0;font-size:22px">
+<tr><th style="width:40%">78 people, 153 nights</th><th>Deep sleep error</th><th>Change [95 % CI]</th><th>r</th><th>Macro F1</th></tr>
+<tr><td>C0, deployed model</td><td>25.5 min</td><td>–</td><td>0.66</td><td>0.685</td></tr>
+<tr><td>C2c GRU</td><td>25.1 min</td><td>−0.4 [−1.9, +1.2]</td><td>0.63</td><td>0.724</td></tr>
+<tr><td>A1: C0 retrained, absolute features</td><td>15.4 min</td><td>−10.1 [−14.0, −6.2]</td><td>–</td><td>0.715</td></tr>
+<tr class="hl"><td><b>A2: C0 + slow-wave rule</b></td><td><b>12.3 min</b></td><td><b>−13.2 [−17.1, −9.6]</b></td><td><b>0.88</b></td><td>0.711</td></tr>
+<tr><td>A2: GRU + slow-wave rule</td><td>12.6 min</td><td>−12.9 [−16.6, −9.3]</td><td>0.89</td><td>0.753</td></tr>
+</table>
+<p class="body" style="margin-top:24px;font-size:24px">The rule only re-decides epochs the model calls N2 or N3: N3 when ln(P3/P2) + 20 × (slow-wave coverage − 0.2) &gt; 1, with waves of 0.5–2 Hz larger than 55 µV. The model is unchanged; REM and total-sleep errors stay the same.</p>
+</div>
+<div class="right">
+<div class="kpi"><p class="num">12.3 min</p><p class="small">off on a typical night (was 25.5)</p></div>
+<div class="kpi"><p class="num">r 0.88</p><p class="small">tracks the experts night to night (was 0.66)</p></div>
+<div class="kpi warn"><p class="num">55 µV</p><p class="small">absolute: on the headband only after gain calibration</p></div>
+</div>
+</div>
+<p class="source">Source: experiments/deep_sleep on branch exp/deep-sleep-error; handoff 2026-12-03 (5 subject folds, seeds 241–243, int8 outputs, subject-level bootstrap)</p>
+<aside>Walkthrough (about 1.5 min): This is the answer to the readout’s request, and it is interim: the final report comes on Sunday, December 6. Read the table top to bottom. The deployed model is 25.5 minutes off per night on 78 people. The GRU alone does not change that. Retraining with absolute slow-wave features, A1, gets to 15.4 minutes. The slow-wave rule on top of the deployed model, A2, gets to 12.3 minutes, a cut of 13.2 minutes with a 95 percent confidence interval of 9.6 to 17.1, and the night-to-night correlation rises from 0.66 to 0.88. The rule works the same on the GRU. Then the sentence under the table: the rule only re-decides epochs the model already calls N2 or N3, using how much of the epoch is covered by large slow waves, so REM and total sleep do not move. End on the orange number: 55 microvolts is an absolute threshold, so these results are on the Sleep-EDF recordings, which are in true microvolts; on the headband the rule needs the Pill’s gain calibration first.
+
+Background: Sleep scoring rules define N3 by slow waves covering at least 20 percent of the epoch, an absolute-amplitude test, while the deployed model sees each night scaled to itself. The rule puts the absolute amplitude back for the one decision that needs it. Its three settings were fitted on training folds only, and the same values were chosen in almost every fold and seed. A nested leakage check, with the rule fitted only on models that never saw the test people, gives the same result: 25.8 to 12.4 minutes. On Fpz-Cz, 75 microvolts is too strict: the median expert N3 epoch has only 17 percent coverage above 75 microvolts but 39 percent above 55. The rule helps every age group, the oldest most, by 16.2 minutes, because the model over-called their deep sleep. On the 20-person set from the readout figure: 24.3 to 11.6 minutes, r from 0.62 to 0.91. On the board it costs one extra filter section per sample, about 3 microseconds, plus one logarithm per epoch; that is still to be measured.
+
+Acronyms and abbreviations first used on this slide: CI: confidence interval; P3, P2: the model’s probabilities for N3 and N2; ln: natural logarithm; A1, A2: experiment arms in the deep-sleep plan; µV: microvolts.</aside>
+</section>
