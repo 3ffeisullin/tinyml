@@ -1,0 +1,18 @@
+<section id="done">
+<p class="eyebrow">WHAT’S DONE</p>
+<h2>The whole software chain runs on the board, before the parts arrive</h2>
+<div class="grid3">
+<div class="card" style="--i:0"><p class="big">0.707</p><h3>Int8 sleep model</h3><p class="small">Macro F1 vs 0.680 for the random forest; float/int8 agree 98.7 %.</p></div>
+<div class="card" style="--i:1"><p class="big">0.80</p><h3>Deep-sleep recall</h3><p class="small">Per epoch near expert level; per night off by about 25 min.</p></div>
+<div class="card" style="--i:2"><p class="big">100 %</p><h3>Whole chain on the board</h3><p class="small">Same stage as Python on all 1,023 epochs of a held-out night.</p></div>
+<div class="card" style="--i:3"><p class="big">0 missed</p><h3>Live acquisition firmware</h3><p class="small">83,751 samples at 250.00 Hz in 335 s, through a test ADC.</p></div>
+<div class="card" style="--i:4"><p class="big">3 screens</p><h3>Display, Oura, signal check</h3><p class="small">Replay, live and Oura screens; the live view warns on bad signal.</p></div>
+<div class="card" style="--i:5"><p class="big">107</p><h3>Automated tests</h3><p class="small">All pass, including real Sleep-EDF data and the model export.</p></div>
+</div>
+<p class="source">Sources: reports/sleep_model.md, stage_minutes.md, replay_sc20.md, xiao_live_fake_2026-11-22.txt; docs/STATUS.md</p>
+<aside>Walkthrough (about 1 min): Six results, one per tile; each gets its own slide later, so keep it brisk. 0.707 macro F1 for the int8 model, against 0.680 for the random forest, with float and int8 agreeing on 98.7 percent of epochs. 0.80 deep-sleep recall per epoch, near expert level, but about 25 minutes off per night. 100 percent: the whole chain on the board gives Python’s stage on all 1,023 epochs of a held-out night. Zero missed samples from the live acquisition firmware: 83,751 samples at 250.00 hertz in 335 seconds from a test ADC. Three laptop screens: replay, live signal and Oura. And 107 automated tests, all passing, including real Sleep-EDF data and the model export.
+
+Background: Six results, each detailed on the following slides. Everything here was done without the analogue parts, which arrive on December 1. All of it is merged into master as of November 29, and Plan B was rehearsed again, timed, on November 30, and the board firmware built from master compiles at 11 percent of flash and 28 percent of RAM.
+
+Acronyms and abbreviations first used on this slide: Hz: hertz, cycles or samples per second; Sleep-EDF: a public sleep-recording dataset; EDF stands for European Data Format, the file format it uses.</aside>
+</section>

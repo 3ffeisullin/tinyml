@@ -1,0 +1,15 @@
+<section id="asks" class="dark">
+<p class="eyebrow">ASKS AND DECISIONS</p>
+<h2>Four things before the demo</h2>
+<div class="asks">
+<div class="ask" style="--i:0"><p class="tag">DONE 12-03</p><h3>Project readout accepted</h3><p class="small">Request: reduce the deep-sleep error. Experiments on Sleep-EDF start now; PRs #1–#21 in master.</p></div>
+<div class="ask" style="--i:1"><p class="tag">DECIDED 12-03</p><h3>Demo on Wednesday 12-09</h3><p class="small">Parts late. Freeze Mon 12-07 18:00; Plan A only if brought up by Tue 12-08, else Plan B.</p></div>
+<div class="ask" style="--i:2"><p class="tag">BENCH</p><h3>Signal generator for calibration</h3><p class="small">100 mV p-p, 10 Hz through a 100 kΩ / 100 Ω divider. Unlocks absolute µV and REQ-FEAT-12.</p></div>
+<div class="ask" style="--i:3"><p class="tag">DECIDED 11-24</p><h3>Oura segment: Farid’s own nights</h3><p class="small">Real ring data on the projector; the 14 sample nights are the fallback.</p></div>
+</div>
+<aside>Walkthrough (about 45 s): Four items. Done December 3: the project readout was accepted, with the request to reduce the deep-sleep error; the experiments on Sleep-EDF start now, and pull requests 1 to 21 are in master. Decided December 3: the demo is on Wednesday December 9, because the parts are late; the firmware and model freeze on Monday at 18:00, and Plan A, the live headband, runs only if the parts are brought up by Tuesday, otherwise Plan B. Bench: a signal generator for the calibration, 100 millivolts peak-to-peak at 10 hertz through a 100-kilohm and 100-ohm divider, which unlocks absolute microvolts on the headband. Decided November 24: the Oura segment shows Farid’s own nights, with the 14 sample nights as the fallback.
+
+Background: The deep-sleep experiments use the Sleep-EDF recordings, which are stored in calibrated microvolts, so they need no hardware. Moving slow-wave features to the board is different: on the headband, absolute microvolts only mean something once the Pill’s gain is measured, so the bench calibration stays on the critical path for the board version. Calibration with a mains-powered signal generator is bench-only, with no electrodes on a person.
+
+Acronyms and abbreviations first used on this slide: p-p: peak-to-peak; mV: millivolts; Ω, kΩ: ohms, kilohms.</aside>
+</section>

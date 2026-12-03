@@ -1,0 +1,20 @@
+<section id="timeline">
+<p class="eyebrow">REMAINING WORK</p>
+<h2>Deep sleep this week, demo on Wed 12-09</h2>
+<div class="tl">
+<div class="tl-step" style="--i:0"><p class="tl-date">Done 11-23 to 12-03</p><h3>Merged, Plan B, readout</h3><p class="small">PRs #3–#21 in master; Plan B rehearsed 11-23 and 11-30; project readout accepted 12-03.</p></div>
+<div class="tl-step parts" style="--i:1"><p class="tl-date">Thu 12-03 to Sun 12-06</p><h3>Cut the deep-sleep error</h3><p class="small">Laptop experiments on Sleep-EDF: slow-wave features, AASM rule, minutes from probabilities, per-person scaling.</p></div>
+<div class="tl-step" style="--i:2"><p class="tl-date">Mon 12-07 · Tue 12-08</p><h3>Freeze, then rehearse</h3><p class="small">Firmware and model frozen Mon 18:00; bring-up whenever the parts arrive; dry run Tue.</p></div>
+<div class="tl-step demo" style="--i:3"><p class="tl-date">Wed 2026-12-09</p><h3>Demo</h3><p class="small">Plan A only if the parts are brought up by Tue; Plan B, rehearsed twice, is the default.</p></div>
+</div>
+<div class="after">
+<p class="tag">AFTER THE DEMO</p>
+<p class="body">GRU sleep model on the board (C2c) · slow-wave features on the board with the calibrated gain (REQ-FEAT-12) · raw-EEG network (C4) · overnight recording on battery (no Wi-Fi code yet; the biggest block left) · EEG–Oura alignment and Oura’s terms · hub in Docker · smaller items</p>
+</div>
+<p class="source">Sources: docs/STATUS.md §0, §5; docs/bringup.md; docs/deep-sleep.md §6</p>
+<aside>Walkthrough (about 1 min): Read the timeline left to right. Done, November 23 to December 3: PRs 3 to 21 in master, Plan B rehearsed on the 23rd and timed again on the 30th, and the project readout on December 3 was accepted, with one request: reduce the deep-sleep error. Thursday to Sunday: laptop experiments on the Sleep-EDF recordings, which are already in microvolts, so they do not wait for the parts: absolute slow-wave and spindle features, the AASM slow-wave rule, deep-sleep minutes counted from probabilities, and per-person scaling. Monday 18:00 the firmware and the model are frozen; a better model goes in only if it passes the decision rule and the board replay check by then. Tuesday is the dry run, with bring-up whenever the parts arrive. Wednesday December 9 is the demo. Then the after-the-demo line: GRU on the board, slow-wave features on the board once the Pill’s gain is calibrated, the raw-EEG network, overnight recording on battery, EEG–Oura alignment and Oura’s terms, and the hub in Docker.
+
+Background: The demo moved first from November 27 to December 4, and now to Wednesday December 9, because the Pill and ADS1115 did not arrive in time. The extra days go to the deep-sleep error, the weakest number in the project. Plan A, the live headband, needs bring-up, gain calibration and a dry run, so it happens only if the parts are up by Tuesday; Plan B is rehearsed and is the default. After the demo, the overnight recording is the largest remaining piece, and it is what makes a same-night comparison with the Oura ring possible.
+
+Acronyms and abbreviations first used on this slide: Docker: container software to run the hub’s services (not an abbreviation).</aside>
+</section>

@@ -1,0 +1,25 @@
+<section id="arch">
+<p class="eyebrow">SYSTEM ARCHITECTURE</p>
+<h2>Everything up to the sleep stage runs on the headband</h2>
+<p class="zone">ON THE HEADBAND · BATTERY ONLY · 3.3 V</p>
+<div class="arch-row" style="margin-top:20px">
+<div class="node" style="--i:0"><h3>Electrodes</h3><p class="small">Fp1 against the mastoid, gel</p></div>
+<div class="arrowbox"><x-shape kind="arrow-right"></x-shape></div>
+<div class="node" style="--i:1"><h3>BioAmp EXG Pill</h3><p class="small">Amplify and band-pass</p></div>
+<div class="arrowbox"><x-shape kind="arrow-right"></x-shape></div>
+<div class="node" style="--i:2"><h3>ADS1115</h3><p class="small">16-bit, 250 samples/s, I2C, data-ready</p></div>
+<div class="arrowbox"><x-shape kind="arrow-right"></x-shape></div>
+<div class="node core" style="--i:3"><h3>XIAO ESP32-S3</h3><p class="small">Filters, 20 window features, int8 sleep model</p></div>
+</div>
+<p class="zone">AT HOME · WI-FI</p>
+<div class="arch-row2">
+<div class="node wide" style="--i:4"><h3>Hub: MQTT, InfluxDB, Grafana</h3><p class="small">Receives 1 s features and 30 s stages; dashboards; training exports</p></div>
+<div class="arrowbox"><x-shape kind="arrow-left"></x-shape></div>
+<div class="node" style="--i:5"><h3>Oura cloud</h3><p class="small">OAuth2 + PKCE; pulls at 09:30 and 21:30</p></div>
+</div>
+<aside>Walkthrough (about 1 min): Trace the chain left to right. Three gel electrodes, Fp1 against the mastoid. The BioAmp EXG Pill amplifies and band-passes the signal. The ADS1115 converts it at 16 bits and 250 samples per second, talks to the board over I2C and raises a data-ready line for each sample. The XIAO ESP32-S3 runs the filters, the 20 one-second window features and the int8 sleep model. Stress the dashed box: everything up to the sleep stage runs on the headband, on battery only, at 3.3 volts. At home, a hub over Wi-Fi would receive one-second features and 30-second stages through MQTT, store them in InfluxDB and show them in Grafana. The Oura cloud is reached with OAuth2 and PKCE, pulled twice a day.
+
+Background: Only features and stages leave the headband, never raw EEG, except in a debug mode. The hub is the target design: Docker, MQTT and the Wi-Fi link come after the demo. Today the board talks to the laptop over USB, and the Oura app runs on the laptop on its own.
+
+Acronyms and abbreviations first used on this slide: Fp1: frontal-polar position 1 of the international 10–20 electrode system, on the left forehead; I2C: Inter-Integrated Circuit, a two-wire bus (data and clock) between chips; Wi-Fi: the wireless local-area network standard (IEEE 802.11); the name is a trademark, not an abbreviation; MQTT: Message Queuing Telemetry Transport, a lightweight publish-and-subscribe messaging protocol for devices; InfluxDB: a time-series database (DB: database); OAuth2: Open Authorization 2.0, the standard for letting an app access an account without seeing its password; PKCE: Proof Key for Code Exchange, an OAuth2 extension that protects the sign-in code from interception.</aside>
+</section>

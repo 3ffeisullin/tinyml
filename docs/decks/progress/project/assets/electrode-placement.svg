@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="420" viewBox="0 70 680 420" role="img" font-family="Helvetica, Arial, sans-serif">
+<title>EEG electrode placement</title>
+<desc>Front and left-side views of a head. IN+ sits at Fp1 on the forehead above the left eye, IN− on the mastoid behind the right ear, and REF on the mastoid behind the left ear or on the left earlobe.</desc>
+<rect y="70" width="680" height="420" fill="#ffffff"></rect>
+<g fill="none" stroke="#5F5E5A" stroke-width="1.2">
+<ellipse cx="170" cy="200" rx="90" ry="115"></ellipse>
+<ellipse cx="78" cy="205" rx="10" ry="24"></ellipse>
+<ellipse cx="262" cy="205" rx="10" ry="24"></ellipse>
+<ellipse cx="135" cy="190" rx="13" ry="6"></ellipse>
+<ellipse cx="205" cy="190" rx="13" ry="6"></ellipse>
+<path d="M170 200 L162 232 L178 232"></path>
+<path d="M150 262 Q170 274 190 262"></path>
+<path d="M135 307 L132 335 M205 307 L208 335"></path>
+<ellipse cx="490" cy="200" rx="100" ry="115"></ellipse>
+<path d="M393 182 L376 210 L395 214"></path>
+<ellipse cx="420" cy="188" rx="9" ry="5"></ellipse>
+<ellipse cx="505" cy="203" rx="13" ry="24"></ellipse>
+<path d="M455 308 L452 335 M545 302 L550 335"></path>
+</g>
+<g stroke-width="1.2">
+<circle cx="205" cy="148" r="8" fill="#F0997B" stroke="#993C1D"></circle>
+<circle cx="84" cy="246" r="8" fill="#5DCAA5" stroke="#0F6E56"></circle>
+<circle cx="256" cy="246" r="8" fill="#AFA9EC" stroke="#534AB7"></circle>
+<circle cx="420" cy="146" r="8" fill="#F0997B" stroke="#993C1D"></circle>
+<circle cx="534" cy="238" r="8" fill="#AFA9EC" stroke="#534AB7"></circle>
+<circle cx="505" cy="236" r="6" fill="none" stroke="#7F77DD" stroke-width="1.5" stroke-dasharray="3 2"></circle>
+<circle cx="70" cy="410" r="7" fill="#F0997B" stroke="#993C1D"></circle>
+<circle cx="70" cy="438" r="7" fill="#5DCAA5" stroke="#0F6E56"></circle>
+<circle cx="70" cy="466" r="7" fill="#AFA9EC" stroke="#534AB7"></circle>
+</g>
+<g font-size="14" font-weight="600" fill="#2C2C2A">
+<text x="205" y="128" text-anchor="middle">IN+</text>
+<text x="84" y="278" text-anchor="middle">IN−</text>
+<text x="256" y="278" text-anchor="middle">REF</text>
+<text x="170" y="356" text-anchor="middle">Front view</text>
+<text x="400" y="128" text-anchor="end">IN+</text>
+<text x="550" y="243">REF</text>
+<text x="490" y="356" text-anchor="middle">Left side</text>
+</g>
+<g font-size="12" fill="#5F5E5A">
+<text x="40" y="322">Subject's right</text>
+<text x="300" y="322" text-anchor="end">Subject's left</text>
+<text x="505" y="266" text-anchor="middle">or earlobe</text>
+<text x="490" y="376" text-anchor="middle">IN− is behind the other (right) ear</text>
+</g>
+<g font-size="14" fill="#2C2C2A">
+<text x="86" y="415">IN+ · Pill J2-2 · Fp1: forehead, above the left eyebrow</text>
+<text x="86" y="443">IN− · Pill J2-3 · mastoid bone behind the right ear (opposite side)</text>
+<text x="86" y="471">REF · Pill J2-1 · mastoid behind the left ear, or the left earlobe</text>
+</g>
+</svg>

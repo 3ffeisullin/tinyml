@@ -1,0 +1,20 @@
+<section id="decision">
+<p class="eyebrow">DECISION AND NEXT STEPS · REQ-ML-07 DECISION RULE</p>
+<h2>Switch to the GRU after the demo, not before</h2>
+<div class="grid3" style="margin-top:44px">
+<div class="card" style="--i:0"><p class="big">+0.039</p><h3>Macro F1, GRU vs deployed</h3><p class="small">0.724 vs 0.685. C0’s seed range is 0.003 wide, so this is far outside noise.</p></div>
+<div class="card" style="--i:1"><p class="big">25.1 vs 25.5</p><h3>Deep sleep, min per night</h3><p class="small">Not better: within noise. The limit is the features and per-night scaling, not the model.</p></div>
+<div class="card" style="--i:2"><p class="big">Freeze 12-07</p><h3>Before the demo, 12-09</h3><p class="small">A new model goes in only if it passes the rule and the board replay by Monday 18:00.</p></div>
+</div>
+<div class="grid3" style="margin-top:32px">
+<div class="card" style="--i:3;background:var(--paper2)"><p class="tag">AFTER THE DEMO · 1</p><h3>Port the GRU step</h3><p class="small">Into eeg_node: 8 TFLite Micro ops, state is one float vector. Pass: ≥ 99.9 % stage agreement on a replayed night.</p></div>
+<div class="card" style="--i:4;background:var(--paper2)"><p class="tag">NOW · ON THE LAPTOP</p><h3>Slow-wave features</h3><p class="small">REQ-FEAT-12, tested on Sleep-EDF this week: the deep-sleep error no model fixed.</p></div>
+<div class="card" style="--i:5;background:var(--paper2)"><p class="tag">AFTER THE DEMO · 3</p><h3>C4 raw-EEG network</h3><p class="small">The last candidate, using the XIAO’s PSRAM.</p></div>
+</div>
+<p class="source">Sources: reports/model_comparison.md “What this means”; docs/model-comparison.md (PR #19, merged 11-28)</p>
+<aside>Walkthrough (about 1 min): Read the decision rule first: the GRU replaces the deployed network only after the demo. Three tiles explain why. Plus 0.039 macro F1, 0.724 against 0.685, far outside the 0.003 seed range. Deep sleep 25.1 against 25.5 minutes per night: no better, so the limit is the features and the per-night scaling, not the model. And the freeze: with the demo moved to Wednesday December 9, the firmware and model freeze on Monday at 18:00, and a new model goes in before then only if it passes the decision rule and matches the laptop on a replayed night. Then the three next steps: port the GRU step into the eeg_node firmware, which needs 8 TFLite Micro operations and keeps its state in one float vector, with 99.9 percent agreement as the pass bar; the slow-wave features, now being tested on the laptop this week; and the last candidate, C4, a raw-EEG network using the XIAO’s PSRAM.
+
+Background: The rule in the plan: switch only for a gain of at least 0.01 macro F1 that is outside seed noise, with deep sleep no worse. The GRU passes: plus 0.039, with N1 recall up from 0.35 to 0.47 and REM from 0.74 to 0.82. Runner-up is the streaming TCN at 0.713, cheaper and exact on the board, but its deep-sleep error is 0.1 minutes worse, so the rule excludes it by a margin inside noise. No model gets the deep-sleep error below about 23 minutes per night, which is why the slow-wave features come first. The GRU port waits until after the demo: a new firmware operator set is more risk than the few days allow.
+
+Acronyms and abbreviations first used on this slide: PSRAM: pseudo-static random-access memory, the XIAO’s 8 MB of extra memory.</aside>
+</section>
