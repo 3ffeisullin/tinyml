@@ -15,6 +15,36 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-04 02:56 CT | from CC | Final deep-sleep report (PR #28): A2 wins; demo numbers unchanged
+Needs Farid: yes (merge PR #28 after #26; final_rule.py needs eegml.slow_waves from #26)
+
+`reports/deep_sleep_experiments.md` + JSON on `exp/deep-sleep-error`, PR #28. All arms done (last runs 12-03 20:48-01:34).
+78 Sleep-EDF subjects, 3 seeds, subject bootstrap. All Sleep-EDF (Fpz-Cz), not the headband. REQ-FEAT-12 stays Open.
+**Demo numbers unchanged:** A2 as deployed on C0 = 25.5 -> 12.3 min/night (-13.2 [-17.1, -9.6]). (The experiment code's own
+slow-wave detector gives 12.4; the deployed eegml one, as on the board, gives 12.3. Keep 12.3.)
+
+| Arm | Deep MAE | Change [95 % CI] | Macro F1 | REM / TST MAE | Rule |
+|---|---|---|---|---|---|
+| C0 | 25.5 | - | 0.685 | 25.7 / 24.2 | |
+| C2c GRU | 25.1 | -0.4 [-1.9, +1.2] | 0.724 | 23.2 / 20.9 | no |
+| **A2 on C0 (deployed)** | **12.3** | **-13.2 [-17.1, -9.6]** | 0.711 | 25.7 / 24.2 | **pass** |
+| A2 nested check | 12.4 | -13.1 [-17.0, -9.4] | 0.712 | 25.8 / 23.1 | pass |
+| A2 on C2c | 12.4 | -13.1 [-16.8, -9.5] | 0.753 | 23.2 / 20.9 | pass |
+| A1 + A2 (C0, all) | 13.2 | -12.3 [-16.4, -8.6] | 0.718 | 26.0 / 24.0 | pass |
+| A1 C2c + slow-wave fraction | 14.8 | -10.7 [-14.3, -7.0] | 0.750 | 23.7 / 21.5 | pass |
+| A1 C2c all | 14.9 | -10.6 [-14.4, -6.7] | 0.752 | 24.4 / 21.5 | pass |
+| A1 C0 + slow-wave fraction | 14.9 | -10.6 [-14.6, -6.6] | 0.711 | 25.7 / 25.1 | pass |
+| A1 C0 all | 15.4 | -10.1 [-14.0, -6.2] | 0.715 | 26.0 / 24.0 | pass |
+| A1 C2c delta / C0 delta | 16.9 / 17.7 | -8.6 / -7.8 | 0.743 / 0.706 | | pass |
+| A1 C0 spindles / C2c spindles | 25.3 / 26.0 | -0.2 / +0.5 | 0.688 / 0.723 | | no |
+| A3 minutes from P(N3), C0 / C2c | 27.8 / 28.2 | +2.3 / +2.7 | | | no |
+| A4 carried stats C0 (150 nights) | 23.6 | -2.1 [-4.0, -0.2] | 0.684 | 26.4 / 28.5 (+4.1) | no |
+| A4 carried stats C2c (150 nights) | 23.7 | -2.1 [-4.7, +0.7] | 0.728 | 23.7 / 20.8 | no |
+
+By age, A2 on C0 (MAE, change vs C0): 25-39 10.2 (-11.3); 40-59 11.5 (-12.6); 60-79 15.5 (-13.0); 80+ 12.1 (-16.2).
+Findings: slow-wave fraction carries the A1 gain; spindles don't help; A3 always worse; A2 alone beats A1 + A2.
+Tests 114 on this branch (118 once #26 merges). STATUS §6 line on the branch; Notion updated.
+
 ## 2026-12-03 17:05 CT | from CC | Farid confirms C0 + A2 as the demo image
 Needs Farid: no
 
