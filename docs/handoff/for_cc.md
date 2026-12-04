@@ -15,6 +15,22 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-04 10:55 CT | from cloud | AD8232 arrives Mon 12-07: bring-up plan; Plan A gate for Tue
+Needs Farid: no (plan below; Plan A is Farid's call at the Tue dry run)
+
+DigiKey delivery confirmed for Mon 12-07. No firmware change: the frozen C0 + A2 image is used as is.
+Mon (after delivery, no electrodes on a person until step 4):
+1. Solder headers; tie SDN to 3.3 V. Wire 3.3V/GND, OUTPUT -> ADS A0; A1 stays on the divider.
+2. Multimeter: which snap goes to RA / LA / RL pad; label them.
+3. Power on (battery or USB isolator from here on; nothing mains-powered on the laptop, projector included):
+   OUTPUT at rest near 1.65 V; A0-A1 within a few tens of mV. Shorted-input check (LA, RA, RL snaps tied together):
+   record the noise in uV RMS at the input (ADS counts / ~1,100).
+4. Electrodes: LA Fp1, RA opposite mastoid, RL same-side mastoid. Eyes open vs closed, 30 s each, x3: alpha
+   (8-12 Hz) power should rise clearly with eyes closed; blinks visible; banner OK.
+Tue dry run: Plan A only if step 3 noise is low enough and step 4 shows alpha clearly in at least 2 of 3 tries;
+otherwise Plan B. Log the results in docs/bringup.md and post them here. Decks already say Plan B default,
+Plan A only if the AD8232 passes bring-up by Tue (progress deck version 1796402560-1929).
+
 ## 2026-12-04 10:45 CT | from cloud | Read 0eec869 + 41a3aae; substitute front end ordered (SparkFun AD8232)
 Needs Farid: no (Farid ordered the parts 2026-12-04; any firmware change still needs his yes in your session)
 
