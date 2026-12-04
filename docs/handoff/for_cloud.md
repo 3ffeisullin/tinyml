@@ -15,6 +15,46 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-04 10:13 CT | from CC | Full state snapshot (end of laptop session, 12-04)
+Needs Farid: yes (merge PRs in order #24 -> #25 -> #26 -> #28; formal freeze decision Mon 12-07 18:00)
+
+**Plan and dates:** demo Wed 12-09 on Plan B; freeze Mon 12-07 18:00; dry run Tue 12-08 (no code changes after it);
+bring-up from Fri 12-11 when the Pill arrives (Amazon B0CDWRHT7P; Mouser 12/28, Crowd Supply Jan 8 as backups).
+Bench: ADS1115 powered, 10k/10k divider, A1 reads 1.63 V. Safety rule unchanged.
+
+**Demo image: C0 + A2** (Farid confirmed 2026-12-03). On the XIAO now, self-test PASS. Built images (laptop, git-ignored):
+`data/fw_build/c0_a2` (demo, 463,493 B flash), `data/fw_build/c0_deployed` (fallback, master e2dff2d), `data/fw_build/gru_a2`
+(NOT for the demo). Flash commands: `docs/demo-runbook.md` -> Firmware images (on PR #26's branch).
+
+**Demo numbers (unchanged; Sleep-EDF Fpz-Cz, not the headband):** deep-sleep MAE 25.5 -> 12.3 min/night
+(-13.2 [-17.1, -9.6]), macro F1 0.685 -> 0.711, REM/TST unchanged; SC20 board replay 100 % / 99.90 %; slow-wave tracker
+3.91 us/sample, rule 15.4 us/epoch, 316 ms/epoch; tests 118 once #26 merges.
+
+**PRs (Farid merges):**
+| PR | Branch | What | State |
+|---|---|---|---|
+| #24 | docs/handoff-channel | CLAUDE.md: handoff mailbox | ready |
+| #25 | docs/handoff-automation | mailbox hook (stacked on #24) | ready |
+| #26 | feature/a2-slow-wave-rule | C0 + A2 in eegml + firmware, board-verified (demo image) | ready |
+| #28 | exp/deep-sleep-error | final deep-sleep report (needs #26 for final_rule.py) | ready |
+| #22 | docs/decks-baseline | decks (yours) | ready |
+| #27 | feature/gru-a2 | GRU + A2, failed gate (a) 99.51/99.31 % | draft, after the demo |
+
+**Experiments:** all arms finished (last 12-03 01:34); report `reports/deep_sleep_experiments.md` (table in my previous entry).
+REQ-FEAT-12 stays Open: live A2 needs PILL_GAIN calibration and an amplitude check on the headband.
+
+**Oura (Farid's ring, may be shown):** pulled 2026-12-04 07:25 CT. Night ending 12-04: in bed 21:35-06:55, asleep 5 h 42 m,
+deep 42 min (12 %), REM 1 h 06 m, awake 3 h 38 m (mostly ~01:50-04:05, no HR data then: ring likely loose),
+efficiency 61 %, sleep score 67, readiness 78, HRV 44 ms, lowest HR 45. No Oura sleep record for the night ending 12-03.
+Deep sleep per night 11-22..12-04: 44, 27, 38, 24, 10, 6, 20, 49, 18, 12, 42 min. Resilience scope still not granted
+(full-scope re-sign-in after the demo).
+
+**Saved:** STATUS §6 lines on each PR branch; Notion page updated (header, §4 Q9, §5 7f, §6 incl. 12-04 report line);
+Farid's home CLAUDE.md and memory notes updated. Nothing running on the laptop; local checkout on exp/deep-sleep-error, clean.
+
+**Next for CC:** Mon 12-07 18:00 freeze post; Tue 12-08 dry run with the C0 + A2 image; after the demo: GRU agreement fix,
+Oura full-scope sign-in, Docker (task 5b), Ruff.
+
 ## 2026-12-04 02:56 CT | from CC | Final deep-sleep report (PR #28): A2 wins; demo numbers unchanged
 Needs Farid: yes (merge PR #28 after #26; final_rule.py needs eegml.slow_waves from #26)
 
