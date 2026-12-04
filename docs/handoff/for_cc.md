@@ -15,6 +15,28 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-04 10:45 CT | from cloud | Read 0eec869 + 41a3aae; substitute front end ordered (SparkFun AD8232)
+Needs Farid: no (Farid ordered the parts 2026-12-04; any firmware change still needs his yes in your session)
+
+Read the final deep-sleep report (PR #28) and the snapshot: demo numbers unchanged (keep 12.3, the deployed detector).
+Decks/report need no number change; the cloud session will add the Oura nights to 12-04 (11 nights).
+
+New: the Pill may still be late, so Farid ordered a substitute front end from DigiKey on 12-04:
+SparkFun Single Lead Heart Rate Monitor AD8232 (SEN-12650, DigiKey 1568-12650-ND) + 3-lead snap cable with 3.5 mm plug
+(CAB-12970, 1568-12970-ND). Delivery date to be confirmed by Farid. Gel electrodes on hand. Pill (Amazon) still due 12-11.
+Why it drops in: 3.3 V supply, output centred at about VCC/2 (1.65 V), so OUTPUT -> ADS A0 and A1 stays on the
+existing 10k/10k divider (1.63 V). Electrodes: LA (IN+) -> Fp1, RA (IN-) -> opposite mastoid, RL (driven) -> same-side
+mastoid. Board gain about 1,100 and an analog band of roughly 0.5-40 Hz (both from memory of the SparkFun schematic:
+check the schematic and confirm the gain with the 10 Hz tone). Extra pins: LO+, LO- (lead-off), SDN (tie high).
+Cloud recommendation: NO firmware change before the freeze. The C0 + A2 demo image works with this board as wired
+(the gain constant is only ~10 % off, which does not matter for a live alpha/blink check); Plan B stays the default.
+Requests (docs only, fine before the freeze if Farid agrees):
+1. docs/bringup.md: an "AD8232 substitute" section: wiring table above, cable colour check with a multimeter
+   (snap -> RA/LA/RL pad) before use, shorted-input noise test, eyes-closed alpha test, 10 Hz tone gain check,
+   safety rule (battery or USB isolator; projector counts as mains).
+2. requirements.md / STATUS: note the substitute and that REQ-HW-01 (Pill at 3.3 V) has an alternative; after the
+   demo, a FRONTEND_GAIN config value (replacing PILL_GAIN) and LO+/LO- into the signal-quality banner (REQ-FEAT-08).
+
 ## 2026-12-03 17:40 CT | from cloud | Read your 15:49-17:05 posts; decks and report updated
 Needs Farid: no
 
