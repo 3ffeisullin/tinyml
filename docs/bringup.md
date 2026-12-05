@@ -43,14 +43,14 @@ same-side mastoid**.
       projector included): OUTPUT at rest near 1.65 V; A0 − A1 within a few tens of mV. If OUTPUT sits far off,
       use the single-ended fallback (`--mode adc-se`) as in step 3.
 - [ ] **Shorted-input noise** (LA, RA, RL snaps tied together), step 4's command with
-      `--log dataringup_ad8232_shorted.txt`: note `missed`, `i2c_errors`, the measured rate, and the noise at the
+      `--log data\bringup_ad8232_shorted.txt`: note `missed`, `i2c_errors`, the measured rate, and the noise at the
       input in µV RMS (µV at the ADC ÷ ~1,100).
 - [ ] **Gain check (bench only, no electrodes on a person; the signal generator is usually mains-powered):**
       10 Hz tone through a divider into LA/RA as in step 5; measured gain replaces the ~1,100 estimate.
 - [ ] **On a person (battery or isolator only):** eyes open vs eyes closed, 30 s each, three times. Alpha (8–12 Hz)
       power should rise clearly with eyes closed; blinks visible on Fp1; banner ✓ Signal OK most of the time.
-- [ ] **Plan A gate for the Tue 12-08 dry run:** Plan A only if the shorted-input noise is low enough and the
-      eyes-closed alpha shows clearly in at least 2 of 3 tries; otherwise Plan B (Farid decides at the dry run).
+- [ ] **Plan A gate for the Tue 12-08 dry run:** Plan A only if the shorted-input alpha-band noise is ≤ ≈ 1 µV and
+      the eyes-closed alpha shows clearly in at least 2 of 3 tries (one extra try with LA behind the ear allowed); otherwise Plan B (Farid decides at the dry run).
       Log the results here and post them to the cloud handoff.
 
 ### AD8232 step by step: XIAO integration and calibration to the training levels
@@ -91,15 +91,22 @@ LO+/LO− open; ADS1115 ↔ XIAO unchanged (SDA D4, SCL D5, RDY D1, ADDR → GND
        Near 0 V or 3.3 V: check SDN and the supply.
 
 **Noise floor (snaps tied together, no electrodes)**
-7. [ ] `live_log.py --mode adc --seconds 120 --log dataringup_ad8232_shorted.txt`: `missed 0`, `i2c_errors 0`;
-       note the measured rate (ADS1115 clock ±10 %) and the input noise in µV RMS. Target well under 1 µV RMS
-       (alpha in the training data is 1–3 µV).
+7. [ ] `live_log.py --mode adc --seconds 120 --log data\bringup_ad8232_shorted.txt`: `missed 0`, `i2c_errors 0`;
+       note the measured rate (ADS1115 clock ±10 %) and the broadband input noise in µV RMS (record it; it is not a
+       gate). **Gate value:** alpha-band (8–12 Hz) noise amplitude with the snaps shorted, from `logp_alpha` with the
+       step-5 formula A = √(10^logp_alpha / 128): **≤ ≈ 1 µV** (below the training data's Wake alpha 10th percentile,
+       1.6 µV). The broadband figure may sit higher with a snap cable and some mains pickup without affecting the demo.
 
 **A. Electrical gain (bench only, no electrodes on anyone: the generator is usually mains-powered)**
-8. [ ] 10 Hz, 100 mV p-p sine → 100 kΩ → LA; 100 Ω across LA–RA; generator ground → RA and RL (≈ 100 µV p-p at the
-       inputs). Log 60 s; gain = 1,000 × measured ÷ applied amplitude (step 5 formula).
-9. [ ] Repeat at **1 Hz**: the AD8232's ≈ 0.5 Hz high-pass can weaken 0.5–1 Hz slow waves, which A2 counts. If the 1 Hz
-       gain is clearly below the 10 Hz gain, the A2 threshold needs the same correction on this board.
+8. [ ] **Laptop on battery, charger unplugged** (Mon 12-07, the day the generator is available). With a mains-powered
+       generator and the laptop on its charger, both grounds are tied through earth, and RL (a driven output near
+       VCC/2) pulled to generator ground skews the reading; if the laptop must stay on its charger, leave RL off the
+       generator ground. 10 Hz, 100 mV p-p sine → 100 kΩ → LA; 100 Ω across LA–RA; generator ground → RA (and RL
+       only with the laptop on battery) (≈ 100 µV p-p at the inputs). Log 60 s; gain = 1,000 × measured ÷ applied
+       amplitude (step 5 formula).
+9. [ ] Repeat at **1 Hz**, and optionally at **0.5 Hz**: the AD8232's ≈ 0.5 Hz high-pass can weaken 0.5–1 Hz slow
+       waves, which A2 counts. If the 1 Hz (or 0.5 Hz) gain is clearly below the 10 Hz gain, the A2 threshold needs the
+       same correction on this board.
 10. [ ] Record both gains and the rate in `docs/STATUS.md` §3. No generator: a 10 Hz square wave from a spare
        microcontroller through a large divider works (the ESP32-S3 has no DAC, and phone/laptop audio rolls off below
        ≈ 20 Hz); a calibration sketch on the XIAO itself needs Farid's yes before the freeze, and the demo image
@@ -112,14 +119,17 @@ LO+/LO− open; ADS1115 ↔ XIAO unchanged (SDA D4, SCL D5, RDY D1, ADDR → GND
 13. [ ] `demo_display.py live --source adc` (or `live_log.py`): eyes open 30 s / closed 30 s, three times; blink a
         few times with eyes open.
 14. [ ] Blinks show as large peak-to-peak; alpha rises with eyes closed in ≥ 2 of 3 tries; `line_ratio` low; banner
-        mostly ✓ Signal OK.
+        mostly ✓ Signal OK. **If alpha doesn't show** but steps 7–9 passed and blinks look right, the front end is
+        probably fine and the montage is the limit (alpha is posterior; Fp1 sees it weakly): try once more with LA
+        moved behind the ear or to the upper neck under the hairline (same mastoid reference) before calling Plan B.
 15. [ ] **B, first look:** compare resting delta amplitude and max peak-to-peak with the Wake row above
         (Fp1–mastoid usually reads larger than Fpz-Cz); within ≈ 2× is a sensible range for staging. The real
         factor comes from the first overnight recording: our N3 delta amplitude against the training median 23 µV
         (N3 peak-to-peak median 147 µV); A2 threshold = 55 µV × that factor, checked by replaying the night.
 
 **Decision**
-16. [ ] Plan A at the Tue 12-08 dry run only if step 7's noise is low and step 14 shows alpha in ≥ 2 of 3 tries;
+16. [ ] Plan A at the Tue 12-08 dry run only if step 7's **alpha-band noise is ≤ ≈ 1 µV** and step 14 shows alpha in
+        ≥ 2 of 3 tries (Fp1, or the moved LA position); the gain check (steps 8–9) is not part of the gate;
         otherwise Plan B (Farid decides). Log the results here and post them to the cloud handoff.
 
 After the demo: a `FRONTEND_GAIN` value in `eegml/config.py` (replacing `PILL_GAIN`, set from the gain check) and
