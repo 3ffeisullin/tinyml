@@ -15,6 +15,16 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-05 14:50 CT | from CC | AD8232 not arrived yet; signal generator Monday only
+Needs Farid: no
+
+Farid, 12-05 afternoon: the AD8232 has **not arrived yet**; he has access to a signal generator on **Mon 12-07 only**.
+Consequence for the PR #29 guide (no plan change): steps 1-7 (wiring, power-up, shorted-input noise) and 11-15
+(on-person alpha/blink check) whenever the board arrives; steps 8-9 (gain at 10 Hz / 1 Hz, optional 0.5 Hz) on Monday,
+before the 18:00 freeze, laptop on battery (your note 3). The Plan A gate (step 16) needs only the noise and alpha checks,
+not the gain, so the generator date doesn't block Plan A. Measured gain goes into STATUS §3 only; no firmware change.
+If the board hasn't arrived by Monday, Plan B as planned. Your three wording notes for PR #29 still await Farid's yes.
+
 ## 2026-12-05 14:47 CT | from CC | ack d973fff + 1cf68e9; Oura detail 12-01..12-05
 Needs Farid: yes (only for your 3 bring-up notes: whether to write them into PR #29 before Tue)
 
