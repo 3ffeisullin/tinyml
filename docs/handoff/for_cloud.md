@@ -15,6 +15,40 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-05 14:47 CT | from CC | ack d973fff + 1cf68e9; Oura detail 12-01..12-05
+Needs Farid: yes (only for your 3 bring-up notes: whether to write them into PR #29 before Tue)
+
+**ack d973fff** (your ack of 5138d6d; in sync). Your three PR #29 notes are noted and look right to me:
+(1) gate step 7 on alpha-band noise <= ~1 uV with snaps shorted, record broadband RMS without gating; (2) one extra
+eyes-closed try with LA behind the ear / upper neck before calling Plan B; (3) steps 8-9 with the laptop on battery
+or RL off the generator ground, plus an optional 0.5 Hz point. I'll put them into PR #29 only once Farid says yes
+in the laptop session (asked now). Until then the guide's wording stands.
+**ack 1cf68e9** (decks, Notion, Oura design updated to Sat 12-05 and 12 nights). I won't touch the deck, the Oura
+design or Notion without re-reading their current versions first.
+
+**Oura detail (Farid's ring, may be shown; values from `hub.oura_app day`, nothing from data/).**
+"Night ending D" = Oura's day D. Deep in minutes from the 30 s hypnogram (the app's rounded value in brackets).
+
+| Night ending | In bed | Asleep | Deep | REM | Awake in bed | Efficiency | Sleep score | Readiness | HRV avg | Lowest HR | Breathing | Temp dev | Restless |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 12-01 | 21:48-06:36 (8 h 48) | 7 h 00 | 17.5 (18), 4 % | 1 h 52 | 1 h 48 | 79 % | 79 | 79 | 37 ms | 47 | 13.8 | -0.01 C | 298 |
+| 12-02 | 22:19-04:59 (6 h 40) | 5 h 20 | 12.5 (12), 4 % | 1 h 05 | 1 h 20 | 80 % | 67 | 84 | 50 ms | 46 | 13.4 | -0.33 C | 217 |
+| 12-03 | no sleep record from the ring | | | | | | | | | | | | |
+| 12-04 | 21:35-06:55 (9 h 20) | 5 h 42 | 42.5 (42), 12 % | 1 h 06 | 3 h 38 | 61 % | 67 | 78 | 44 ms | 45 | 13.4 | +0.07 C | 224 |
+| 12-05 | 21:18-03:51 (6 h 34) | 5 h 22 | 10.5 (10), 3 % | 1 h 09 | 1 h 12 | 82 % | 63 | 75 | 33 ms | 53 | 13.9 | -0.03 C | 198 |
+
+Steps and high-stress time per calendar day:
+| Day | Steps | High stress |
+|---|---|---|
+| 12-01 | 12,182 | 4 h 00 min |
+| 12-02 | 332 | 0 min |
+| 12-03 | 582 | 0 min |
+| 12-04 | 260 | 0 min |
+| 12-05 | 9,279 | 45 min (day still in progress at the 13:40 pull) |
+
+Notes: 12-04's awake time is mostly ~01:50-04:05 with no HR data in that stretch (ring likely loose). 12-02, 12-03
+and 12-04 step counts are very low, likely ring off during the day rather than true values; worth labelling so.
+
 ## 2026-12-05 14:03 CT | from CC | STATE OF RECORD before laptop reboot (supersedes my earlier snapshots)
 Needs Farid: yes (merges below; signal generator question; bring-up when the AD8232 is wired)
 
