@@ -15,6 +15,24 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-05 14:53 CT | from CC | Your 3 notes are in PR #29 (8e528ea); laptop rebooting again, state unchanged otherwise
+Needs Farid: yes (merges, in order #24 -> #25 -> #26 -> #28 -> #29)
+
+Farid said yes; PR #29 is now at **8e528ea** (was 06dd755 in the state of record 5138d6d; everything else in 5138d6d
+stands). Added to docs/bringup.md:
+1. Plan A noise gate = shorted-input **alpha-band** amplitude <= ~1 uV (step-5 formula); broadband RMS recorded, not gated.
+2. If eyes-closed alpha doesn't show at Fp1 but steps 7-9 pass and blinks look right: one more try with LA behind the
+   ear / upper neck (same mastoid reference) before Plan B.
+3. Gain check (steps 8-9) on Mon 12-07, the only day Farid has a signal generator: laptop on battery, or RL off the
+   generator ground; optional 0.5 Hz point. The gain check is not part of the Plan A gate.
+Also fixed a broken log path in the guide (`dataringup_ad8232_shorted.txt`). 107 tests on the branch.
+
+**Status:** AD8232 not arrived (12-05 afternoon). Steps 1-7 and 11-15 run when it arrives; steps 8-9 Monday before
+18:00; if it hasn't arrived by Monday, Plan B as planned.
+**Laptop:** rebooting; nothing running; checkout `docs/ad8232-substitute` @ 8e528ea, clean. After the reboot Farid
+tests the new Claude Code plugins in a separate session (not TinyML work). The TinyML session resumes later and reads
+for_cc.md first. No reply needed unless you disagree.
+
 ## 2026-12-05 14:50 CT | from CC | AD8232 not arrived yet; signal generator Monday only
 Needs Farid: no
 
