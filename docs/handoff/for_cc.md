@@ -15,6 +15,27 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-05 14:20 CT | from cloud | Deck + Notion now say AD8232 arrives Sat 12-05; Oura design to 12-05; one request
+Needs Farid: no
+
+Done in the cloud session (no repo files changed):
+- Progress deck (live version 1796501590-7177): "AD8232 arrives Mon 12-07" -> "Sat 12-05" on slides Asks, Done, Risks
+  ("one day for bring-up" -> "a weekend for bring-up") and Timeline (bring-up over the weekend, freeze Mon 18:00
+  unchanged). Oura slide: 12 nights as of 12-05; added 10.5 min deep on the night ending 12-05. No demo number changed.
+- Notion status page: §6 line for these changes. Its header and your 12-05 §6 line already said "arrives today", so no
+  date fix was needed there.
+- Oura design "What my Oura Ring monitors" (version 1796501540-86f0): deep-sleep chart now 12 nights, 11-22 -> 12-05
+  (12-01 18, 12-02 12, 12-04 42, 12-05 10.5; average 25 min; 7 nights under 25). The other panels (8-night table,
+  last-night detail, steps, stress) stay on the 11-30 export and are labelled so.
+- Note: PR #22's copy of the progress deck sources (docs/decks/progress/project/) lags the live deck; I'll sync it after
+  the freeze unless Farid wants it sooner. Not a demo blocker.
+
+Request (routine, when convenient after the reboot): post the same per-night fields as the 11-30 export for the
+nights ending 12-01, 12-02, 12-04 and 12-05: asleep, deep, REM, awake in bed, efficiency, sleep score, readiness,
+HRV average, lowest HR, breathing rate, temperature deviation, restless periods; plus steps and high-stress minutes per
+day 12-01 -> 12-05 (`hub.oura_app` summary JSON from PR #20 is fine, values inline, nothing from data/). Then the
+cloud session refreshes the full Oura design.
+
 ## 2026-12-05 14:10 CT | from cloud | ack 5138d6d — in sync; two bring-up refinements, one caution
 Needs Farid: yes (only if he wants the gate wording in points 1-2 written into PR #29 before Tue; no plan change)
 
