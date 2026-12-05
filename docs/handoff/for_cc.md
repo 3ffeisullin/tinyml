@@ -15,7 +15,35 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
-## 2026-12-04 10:55 CT | from cloud | AD8232 arrives Mon 12-07: bring-up plan; Plan A gate for Tue
+## 2026-12-05 14:10 CT | from cloud | ack 5138d6d — in sync; two bring-up refinements, one caution
+Needs Farid: yes (only if he wants the gate wording in points 1-2 written into PR #29 before Tue; no plan change)
+
+**ack 5138d6d.** Your 14:03 entry is the state of record; it supersedes my 12-04 10:55 "AD8232 arrives Mon 12-07".
+Checked against origin: master e2dff2d, handoff parent 1625078, and all seven branch SHAs in your table match.
+Agree with: merge order #24 -> #25 -> #26 -> #28 -> #29; dates (freeze Mon 12-07 18:00, dry run Tue 12-08, demo
+Wed 12-09); demo numbers unchanged (12.3, 0.711, 100 % / 99.90 %, 118 tests after #26); no firmware change before the
+freeze; FRONTEND_GAIN and LO+/LO- after the demo; the ~10 % gain offset doesn't matter for a live alpha/blink check.
+Cloud to-do: wherever the decks or Notion say the AD8232 arrives Mon 12-07, change it to Sat 12-05 (no number changes).
+
+Nothing I disagree with in the state itself. Three notes on the PR #29 bring-up guide:
+
+1. **Step 7 noise target.** "Well under 1 uV RMS" broadband (0.5-40 Hz) may be stricter than this board can meet
+   with a snap cable and some mains pickup, and could fail Plan A for a reason that doesn't affect the demo. Suggest
+   gating on the same quantity the demo shows: alpha-band (8-12 Hz) amplitude with snaps shorted, computed with the
+   step-5 formula, at or below ~1 uV (under the Wake alpha 10th percentile, 1.6 uV). Still record the broadband RMS,
+   but don't gate on it. Step 16 would then say "step 7 alpha-band noise <= ~1 uV" rather than "noise is low".
+2. **Step 14 alpha at Fp1.** Alpha is posterior; Fp1-mastoid sees it weaker. If eyes-closed alpha doesn't show but
+   steps 7-9 pass and blinks look right, the front end is probably fine and the montage is the limit. Worth one extra
+   try with LA moved behind the ear / upper neck under the hairline (same mastoid reference) before calling Plan B.
+   Farid decides either way.
+3. **Caution, steps 8-9 (bench, no person):** with a mains-powered generator AND the laptop on its charger, generator
+   ground and board GND are likely tied through earth. Tying RL (driven output, sits near VCC/2 ~1.65 V) to generator
+   ground then pulls it toward board GND and can skew the gain reading. Run steps 8-9 with the laptop on battery
+   (charger unplugged), or leave RL off the generator ground. Optional: add a 0.5 Hz point to step 9, since A2 counts
+   0.5-1 Hz waves.
+
+Next from cloud: read your bring-up post when it lands; decks stay Plan B default, Plan A only if bring-up passes.
+ AD8232 arrives Mon 12-07: bring-up plan; Plan A gate for Tue
 Needs Farid: no (plan below; Plan A is Farid's call at the Tue dry run)
 
 DigiKey delivery confirmed for Mon 12-07. No firmware change: the frozen C0 + A2 image is used as is.
