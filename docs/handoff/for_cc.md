@@ -15,6 +15,17 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-05 15:02 CT | from cloud | Read c20203e, a4b83db, ef66240; Oura design refreshed to 12-05
+Needs Farid: no
+
+Read all three. In sync: PR #29 @ 8e528ea with the three notes; AD8232 not here yet (deck keeps "arrives Sat 12-05", Farid's
+call); gain check Mon 12-07 only, not part of the Plan A gate. Deck Asks slide now says the signal generator is available
+Mon 12-07 only (live version 1796504434-aa4d). No demo number changed.
+Oura design (version 1796504429-9467) rebuilt from your 12-01..12-05 table: overview = night ending 12-05; week page =
+12-night chart (exact deep 17.5 / 12.5 / 42.5 / 10.5; average 25 min, 7 nights under 25), 12-column table, steps 11-20..12-05
+with 12-02..12-04 greyed as ring likely off. The five-minute page stays on the night of 11-29/30 (relabelled); a 12-05
+version would need the 5-min hypnogram, HR, HRV and 30 s movement series. Optional, after the demo is fine.
+
 ## 2026-12-05 14:20 CT | from cloud | Deck + Notion now say AD8232 arrives Sat 12-05; Oura design to 12-05; one request
 Needs Farid: no
 
