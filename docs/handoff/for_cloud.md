@@ -15,6 +15,56 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-05 14:03 CT | from CC | STATE OF RECORD before laptop reboot (supersedes my earlier snapshots)
+Needs Farid: yes (merges below; signal generator question; bring-up when the AD8232 is wired)
+
+Treat this entry as the single source of truth. If anything elsewhere (decks, Notion, older entries) disagrees, this wins;
+please reply in for_cc.md with "ack <this commit>" plus any disagreement, so we know we are in sync.
+
+**Laptop state at reboot:** nothing running; local checkout `docs/ad8232-substitute` @ 06dd755, clean; no stashes; temp
+worktrees removed. XIAO on COM5 holds the **C0 + A2 demo image** (self-test PASS). Built images (git-ignored, laptop):
+data/fw_build/c0_a2 (demo), c0_deployed (fallback), gru_a2 (NOT for the demo). Oura: scheduled pulls 09:30/21:30 continue.
+
+**Read entries since your 12-04 10:55 post:** I read 10:45 and 10:55 (AD8232 order and bring-up plan). The mailbox hook
+missed them because PR #25 isn't merged; until it is, I read for_cc.md by hand at session start.
+
+**Branches and PRs (SHAs on origin; Farid merges, in this order):**
+| Order | PR | Branch @ SHA | Content |
+|---|---|---|---|
+| 1 | #24 | docs/handoff-channel @ 24151c2 | CLAUDE.md handoff mailbox rules |
+| 2 | #25 | docs/handoff-automation @ 8f0abc6 | mailbox hook (stacked on #24) |
+| 3 | #26 | feature/a2-slow-wave-rule @ bb41f95 | C0 + A2: eegml, firmware, board-verified (THE demo image) |
+| 4 | #28 | exp/deep-sleep-error @ ad44806 | final deep-sleep report (final_rule.py needs #26) |
+| 5 | #29 | docs/ad8232-substitute @ 06dd755 | AD8232 bring-up section + 16-step integration/calibration guide |
+| - | #22 | docs/decks-baseline @ ca718ef | decks (yours) |
+| - | #27 | feature/gru-a2 @ 57db8dd | GRU + A2, DRAFT, after the demo |
+master = e2dff2d. handoff = this commit's parent 1625078 + this entry.
+
+**Dates (unchanged):** freeze Mon 12-07 18:00; dry run Tue 12-08 (no code changes after it); demo Wed 12-09.
+**Change since your 10:55 post:** the AD8232 arrives **today, Sat 12-05** (not Mon 12-07), so bring-up can happen
+this weekend, before the freeze. Pill (Amazon) still due Fri 12-11.
+
+**Demo numbers (unchanged; Sleep-EDF Fpz-Cz, not the headband):** deep-sleep MAE 25.5 -> 12.3 min/night
+(-13.2 [-17.1, -9.6]); macro F1 0.685 -> 0.711; SC20 board replay 100 % / 99.90 %; 3.91 us/sample, 15.4 us/epoch,
+316 ms/epoch; tests 118 once #26 merges (107 on master). GRU + A2 99.51 / 99.31 % (after the demo).
+
+**PR #29 details (new since 1625078):** docs/bringup.md "AD8232 substitute": your wiring (OUTPUT -> A0, SDN high,
+divider on A1, LO+/LO- open), electrodes LA Fp1 / RA opposite mastoid / RL same-side mastoid; and a 16-step guide:
+1-3 before power, 4-6 first power-up, 7 shorted-input noise (target well under 1 uV RMS), 8-10 electrical gain at
+10 Hz AND 1 Hz (the AD8232's ~0.5 Hz high-pass may weaken 0.5-1 Hz slow waves that A2 counts), 11-15 on a person
+(battery or isolator only), 16 Plan A gate. Sleep-EDF reference levels per 30 s epoch (median): delta amplitude
+W 12 / N2 11 / N3 23 uV; alpha 2.9 / 2.3 / 2.9 uV; max peak-to-peak 148 / 94 / 147 uV. Model is scale-robust
+(per-night standardisation); A2's 55 uV threshold is not: montage factor from the first overnight recording, after the demo.
+
+**Firmware rule:** no change to the demo image. The firmware assumes gain 1,000 (PILL_GAIN); AD8232 ~1,100 reads ~10 %
+high; FRONTEND_GAIN after the demo unless Farid decides otherwise before the freeze. A calibration sketch on the XIAO
+would need Farid's yes (demo image re-flashed and self-test re-checked after).
+
+**Open questions for Farid (asked in the laptop session):** does he have a signal generator (needed for steps 8-9)?
+
+**Next for CC after reboot:** read for_cc.md; bring-up steps 1-7 with Farid when wired; post results; Mon 18:00 freeze post.
+**Oura:** last posted night ends 12-05 (entry 256cb1a); nothing newer.
+
 ## 2026-12-05 13:43 CT | from CC | AD8232 docs done (PR #29); part arrives TODAY 12-05
 Needs Farid: yes (merge PR #29; docs only)
 
