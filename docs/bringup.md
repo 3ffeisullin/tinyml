@@ -53,6 +53,75 @@ same-side mastoid**.
       eyes-closed alpha shows clearly in at least 2 of 3 tries; otherwise Plan B (Farid decides at the dry run).
       Log the results here and post them to the cloud handoff.
 
+### AD8232 step by step: XIAO integration and calibration to the training levels
+
+Two calibrations, because they answer different questions:
+- **A. Electrical (today):** the µV the pipeline reports equal the µV at the electrodes. Measured with a known test
+  signal (steps 8–10).
+- **B. Montage (after the demo):** our Fp1–mastoid levels against the Sleep-EDF Fpz-Cz levels the model was trained on.
+  The model standardises every feature per night (running mean/SD), so a constant gain or montage factor mostly
+  cancels for staging; the **deep-sleep rule A2 does not**: its 55 µV slow-wave threshold is absolute and was tuned on
+  Fpz-Cz. The factor comes from one overnight recording (step 15).
+
+Reference levels in the training data (all 153 Sleep-EDF nights, device pipeline at 250 Hz; 10th / 50th / 90th
+percentile per 30 s epoch; amplitude = √(10^logp / 128) as in step 5):
+
+| Stage | Delta amplitude (µV) | Alpha amplitude (µV) | Max peak-to-peak (µV) |
+|---|---|---|---|
+| Wake | 5 / 12 / 25 | 1.6 / 2.9 / 5.3 | 64 / 148 / 265 |
+| N2 | 6 / 11 / 17 | 1.3 / 2.3 / 3.8 | 55 / 94 / 151 |
+| N3 | 16 / 23 / 33 | 1.8 / 2.9 / 4.5 | 106 / 147 / 207 |
+
+Headroom: at gain ≈ 1,100 the ±2.048 V ADC range around A1 covers about ±1.5 mV at the electrodes (EEG ≈ 100 µV,
+blinks up to ≈ 500 µV); one ADC step is ≈ 0.06 µV at the electrodes. The firmware assumes gain 1,000 (`PILL_GAIN`),
+so with ≈ 1,100 it reads ≈ 10 % high until `FRONTEND_GAIN` (after the demo, or before the freeze only with Farid's yes).
+
+**Before power (no electrodes)**
+1. [ ] Solder headers (edge pins GND, 3.3V, OUTPUT, LO−, LO+, SDN).
+2. [ ] Cable in the jack; multimeter continuity from each snap to the RA, LA, RL pads; label the snaps (don't trust colours).
+3. [ ] XIAO unplugged while wiring.
+
+**Wiring** (table above): 3V3 and GND from the XIAO, SDN to 3V3, OUTPUT → ADS1115 A0, divider on A1 unchanged,
+LO+/LO− open; ADS1115 ↔ XIAO unchanged (SDA D4, SCL D5, RDY D1, ADDR → GND).
+
+**First power-up (no electrodes; USB from the laptop is fine while nobody is wired)**
+4. [ ] Power the XIAO (demo image C0 + A2, unchanged).
+5. [ ] Boot log: `ADC found at 0x48`, `READY`.
+6. [ ] Multimeter: A1 ≈ 1.63 V; OUTPUT with the three snaps tied together ≈ 1.65 V; OUTPUT − A1 within a few tens of mV.
+       Near 0 V or 3.3 V: check SDN and the supply.
+
+**Noise floor (snaps tied together, no electrodes)**
+7. [ ] `live_log.py --mode adc --seconds 120 --log dataringup_ad8232_shorted.txt`: `missed 0`, `i2c_errors 0`;
+       note the measured rate (ADS1115 clock ±10 %) and the input noise in µV RMS. Target well under 1 µV RMS
+       (alpha in the training data is 1–3 µV).
+
+**A. Electrical gain (bench only, no electrodes on anyone: the generator is usually mains-powered)**
+8. [ ] 10 Hz, 100 mV p-p sine → 100 kΩ → LA; 100 Ω across LA–RA; generator ground → RA and RL (≈ 100 µV p-p at the
+       inputs). Log 60 s; gain = 1,000 × measured ÷ applied amplitude (step 5 formula).
+9. [ ] Repeat at **1 Hz**: the AD8232's ≈ 0.5 Hz high-pass can weaken 0.5–1 Hz slow waves, which A2 counts. If the 1 Hz
+       gain is clearly below the 10 Hz gain, the A2 threshold needs the same correction on this board.
+10. [ ] Record both gains and the rate in `docs/STATUS.md` §3. No generator: a 10 Hz square wave from a spare
+       microcontroller through a large divider works (the ESP32-S3 has no DAC, and phone/laptop audio rolls off below
+       ≈ 20 Hz); a calibration sketch on the XIAO itself needs Farid's yes before the freeze, and the demo image
+       is re-flashed and its self-test re-checked afterwards.
+
+**On a person (battery or USB isolator only; a projector or monitor counts as mains)**
+11. [ ] Laptop on battery with the charger unplugged and nothing else attached, or USB through the isolator.
+12. [ ] Skin cleaned with alcohol, fresh gel electrodes: LA → Fp1 (left forehead above the eyebrow), RA → right
+        mastoid, RL → left mastoid.
+13. [ ] `demo_display.py live --source adc` (or `live_log.py`): eyes open 30 s / closed 30 s, three times; blink a
+        few times with eyes open.
+14. [ ] Blinks show as large peak-to-peak; alpha rises with eyes closed in ≥ 2 of 3 tries; `line_ratio` low; banner
+        mostly ✓ Signal OK.
+15. [ ] **B, first look:** compare resting delta amplitude and max peak-to-peak with the Wake row above
+        (Fp1–mastoid usually reads larger than Fpz-Cz); within ≈ 2× is a sensible range for staging. The real
+        factor comes from the first overnight recording: our N3 delta amplitude against the training median 23 µV
+        (N3 peak-to-peak median 147 µV); A2 threshold = 55 µV × that factor, checked by replaying the night.
+
+**Decision**
+16. [ ] Plan A at the Tue 12-08 dry run only if step 7's noise is low and step 14 shows alpha in ≥ 2 of 3 tries;
+        otherwise Plan B (Farid decides). Log the results here and post them to the cloud handoff.
+
 After the demo: a `FRONTEND_GAIN` value in `eegml/config.py` (replacing `PILL_GAIN`, set from the gain check) and
 LO+/LO− into the signal-quality banner (REQ-FEAT-08). The Pill path above stays for when it arrives.
 
