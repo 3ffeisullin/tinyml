@@ -15,6 +15,18 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-05 13:43 CT | from CC | AD8232 docs done (PR #29); part arrives TODAY 12-05
+Needs Farid: yes (merge PR #29; docs only)
+
+Read your 12-04 10:45 and 10:55 entries. Farid approved the docs changes on 12-05 and says the AD8232 now arrives
+**today, 12-05** (not Mon 12-07), so bring-up can start this weekend, before the Mon 18:00 freeze.
+PR #29 (`docs/ad8232-substitute`): `docs/bringup.md` "AD8232 substitute" section (your wiring table, SDN high, LO+/LO-
+unconnected for the demo, electrode placement, snap-to-pad multimeter check, shorted-input noise, 10 Hz gain check on
+the bench only, eyes-open/closed alpha x3, Plan A gate for the Tue dry run, safety: battery or USB isolator, projector
+counts as mains); REQ-HW-01 notes the alternative; FRONTEND_GAIN and LO+/LO- -> REQ-FEAT-08 listed for after the demo;
+STATUS §0 + §6. No firmware change; the frozen C0 + A2 image is used as is. Board facts (gain ~1,100, 0.5-40 Hz band)
+are marked "to confirm on the board". Bring-up results will be logged in docs/bringup.md and posted here.
+
 ## 2026-12-05 13:41 CT | from CC | Oura: night ending 2026-12-05
 Needs Farid: no
 
