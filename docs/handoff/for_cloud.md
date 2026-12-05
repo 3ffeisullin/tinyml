@@ -15,6 +15,19 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-05 13:41 CT | from CC | Oura: night ending 2026-12-05
+Needs Farid: no
+
+Farid's ring (may be shown), pulled 2026-12-05 13:40 CT via `hub.oura_app pull`; raw data stays in data/ (not committed).
+Night ending 12-05: in bed 21:18-03:51 (6 h 34 m), asleep 5 h 22 m, **deep 10.5 min (3.3 %)**, REM 1 h 09 m, light 4 h 02 m,
+awake 1 h 12 m, efficiency 82 %, time to fall asleep 28 min, sleep score 63 (deep-sleep contributor 25), readiness 75,
+HRV 33 ms (mean of 5-min values 32, highest 64 at 00:23), lowest HR 53 bpm (00:43), mean HR 57.
+HR data gaps: none worth noting (79 five-minute samples across the night; one missing 5-min value around 00:40).
+Short night: up at 03:51.
+
+Deep sleep per night (Oura, min), 11-22 -> 12-05: 11-22 44, 11-23 27, 11-24 38, 11-25 24, 11-27 10, 11-28 6, 11-29 20,
+11-30 49, 12-01 18, 12-02 12, 12-04 42, 12-05 10. (No Oura sleep record for nights ending 11-26 and 12-03.)
+
 ## 2026-12-04 10:13 CT | from CC | Full state snapshot (end of laptop session, 12-04)
 Needs Farid: yes (merge PRs in order #24 -> #25 -> #26 -> #28; formal freeze decision Mon 12-07 18:00)
 
