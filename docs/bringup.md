@@ -1,6 +1,6 @@
 # Front-end bring-up checklist (task 7)
 
-For the day the BioAmp EXG Pill and ADS1115 arrive (due 2026-12-01, not arrived as of 12-03; demo Wednesday 2026-12-09, Plan A only if brought up by Tue 12-08). The firmware
+For the day the front end arrives. The BioAmp EXG Pill is now due Fri 2026-12-11 (Amazon B0CDWRHT7P); the **substitute SparkFun AD8232 arrives 2026-12-05** (see "AD8232 substitute" below). Demo Wednesday 2026-12-09, Plan B by default, Plan A only if the front end passes bring-up by the Tue 12-08 dry run. The firmware
 (`firmware/eeg_node`, task 7a) and the logging script (`scripts/live_log.py`) are ready; this list
 takes the hardware from bag to live signal in an order where each step isolates one thing.
 Requirement IDs refer to `docs/requirements.md`.
@@ -13,6 +13,127 @@ Requirement IDs refer to `docs/requirements.md`.
 - Steps 1–5 below use no electrodes on anyone.
 - The firmware can't yet enforce REQ-SAFE-02 (refuse to record with USB VBUS present): the design has no
   VBUS sense pin yet. Until it does, this checklist is the control.
+
+## AD8232 substitute (SparkFun SEN-12650), arriving 2026-12-05
+
+Ordered by Farid on 2026-12-04 from DigiKey (board 1568-12650-ND; 3-lead snap cable with 3.5 mm plug CAB-12970,
+1568-12970-ND) because the Pill may still be late. **No firmware change:** the frozen C0 + A2 image runs as is
+(its gain constant `PILL_GAIN` is only ~10 % off this board's gain, which doesn't matter for a live alpha and blink
+check). Same ADS1115, same divider on A1, same checklist steps; this section lists only what differs.
+
+Board facts to confirm (from the SparkFun schematic, not yet checked on the board in hand): 3.3 V supply; output
+centred near VCC/2 (≈ 1.65 V); gain ≈ 1,100; analog band ≈ 0.5–40 Hz; extra pins LO+ / LO− (lead-off) and SDN
+(shutdown, active low). The board is built for ECG; we use it for one EEG channel.
+
+| From | To | Note |
+|---|---|---|
+| XIAO 3V3 | AD8232 3.3V | instead of Pill VCC |
+| XIAO GND | AD8232 GND | |
+| AD8232 SDN | 3V3 | tie high, otherwise the board stays shut down |
+| AD8232 OUTPUT | ADS1115 A0 | instead of Pill OUT |
+| 10k/10k divider midpoint (C1 100 nF) | ADS1115 A1 | unchanged (bench 2026-12-03: 1.63 V) |
+| AD8232 LO+, LO− | not connected for the demo | into the signal-quality banner after the demo (REQ-FEAT-08) |
+
+Electrodes (gel, single channel): **LA (IN+) → Fp1**, **RA (IN−) → opposite mastoid**, **RL (driven reference) →
+same-side mastoid**.
+
+- [ ] **Before power:** solder headers; tie SDN to 3V3. With a multimeter, find which snap of the cable goes to the
+      RA, LA and RL pads (cable colours vary); label the snaps.
+- [ ] **Power on, no electrodes** (from here on: battery or USB isolator only; nothing mains-powered on the laptop,
+      projector included): OUTPUT at rest near 1.65 V; A0 − A1 within a few tens of mV. If OUTPUT sits far off,
+      use the single-ended fallback (`--mode adc-se`) as in step 3.
+- [ ] **Shorted-input noise** (LA, RA, RL snaps tied together), step 4's command with
+      `--log data\bringup_ad8232_shorted.txt`: note `missed`, `i2c_errors`, the measured rate, and the noise at the
+      input in µV RMS (µV at the ADC ÷ ~1,100).
+- [ ] **Gain check (bench only, no electrodes on a person; the signal generator is usually mains-powered):**
+      10 Hz tone through a divider into LA/RA as in step 5; measured gain replaces the ~1,100 estimate.
+- [ ] **On a person (battery or isolator only):** eyes open vs eyes closed, 30 s each, three times. Alpha (8–12 Hz)
+      power should rise clearly with eyes closed; blinks visible on Fp1; banner ✓ Signal OK most of the time.
+- [ ] **Plan A gate for the Tue 12-08 dry run:** Plan A only if the shorted-input alpha-band noise is ≤ ≈ 1 µV and
+      the eyes-closed alpha shows clearly in at least 2 of 3 tries (one extra try with LA behind the ear allowed); otherwise Plan B (Farid decides at the dry run).
+      Log the results here and post them to the cloud handoff.
+
+### AD8232 step by step: XIAO integration and calibration to the training levels
+
+Two calibrations, because they answer different questions:
+- **A. Electrical (today):** the µV the pipeline reports equal the µV at the electrodes. Measured with a known test
+  signal (steps 8–10).
+- **B. Montage (after the demo):** our Fp1–mastoid levels against the Sleep-EDF Fpz-Cz levels the model was trained on.
+  The model standardises every feature per night (running mean/SD), so a constant gain or montage factor mostly
+  cancels for staging; the **deep-sleep rule A2 does not**: its 55 µV slow-wave threshold is absolute and was tuned on
+  Fpz-Cz. The factor comes from one overnight recording (step 15).
+
+Reference levels in the training data (all 153 Sleep-EDF nights, device pipeline at 250 Hz; 10th / 50th / 90th
+percentile per 30 s epoch; amplitude = √(10^logp / 128) as in step 5):
+
+| Stage | Delta amplitude (µV) | Alpha amplitude (µV) | Max peak-to-peak (µV) |
+|---|---|---|---|
+| Wake | 5 / 12 / 25 | 1.6 / 2.9 / 5.3 | 64 / 148 / 265 |
+| N2 | 6 / 11 / 17 | 1.3 / 2.3 / 3.8 | 55 / 94 / 151 |
+| N3 | 16 / 23 / 33 | 1.8 / 2.9 / 4.5 | 106 / 147 / 207 |
+
+Headroom: at gain ≈ 1,100 the ±2.048 V ADC range around A1 covers about ±1.5 mV at the electrodes (EEG ≈ 100 µV,
+blinks up to ≈ 500 µV); one ADC step is ≈ 0.06 µV at the electrodes. The firmware assumes gain 1,000 (`PILL_GAIN`),
+so with ≈ 1,100 it reads ≈ 10 % high until `FRONTEND_GAIN` (after the demo, or before the freeze only with Farid's yes).
+
+**Before power (no electrodes)**
+1. [ ] Solder headers (edge pins GND, 3.3V, OUTPUT, LO−, LO+, SDN).
+2. [ ] Cable in the jack; multimeter continuity from each snap to the RA, LA, RL pads; label the snaps (don't trust colours).
+3. [ ] XIAO unplugged while wiring.
+
+**Wiring** (table above): 3V3 and GND from the XIAO, SDN to 3V3, OUTPUT → ADS1115 A0, divider on A1 unchanged,
+LO+/LO− open; ADS1115 ↔ XIAO unchanged (SDA D4, SCL D5, RDY D1, ADDR → GND).
+
+**First power-up (no electrodes; USB from the laptop is fine while nobody is wired)**
+4. [ ] Power the XIAO (demo image C0 + A2, unchanged).
+5. [ ] Boot log: `ADC found at 0x48`, `READY`.
+6. [ ] Multimeter: A1 ≈ 1.63 V; OUTPUT with the three snaps tied together ≈ 1.65 V; OUTPUT − A1 within a few tens of mV.
+       Near 0 V or 3.3 V: check SDN and the supply.
+
+**Noise floor (snaps tied together, no electrodes)**
+7. [ ] `live_log.py --mode adc --seconds 120 --log data\bringup_ad8232_shorted.txt`: `missed 0`, `i2c_errors 0`;
+       note the measured rate (ADS1115 clock ±10 %) and the broadband input noise in µV RMS (record it; it is not a
+       gate). **Gate value:** alpha-band (8–12 Hz) noise amplitude with the snaps shorted, from `logp_alpha` with the
+       step-5 formula A = √(10^logp_alpha / 128): **≤ ≈ 1 µV** (below the training data's Wake alpha 10th percentile,
+       1.6 µV). The broadband figure may sit higher with a snap cable and some mains pickup without affecting the demo.
+
+**A. Electrical gain (bench only, no electrodes on anyone: the generator is usually mains-powered)**
+8. [ ] **Laptop on battery, charger unplugged** (Mon 12-07, the day the generator is available). With a mains-powered
+       generator and the laptop on its charger, both grounds are tied through earth, and RL (a driven output near
+       VCC/2) pulled to generator ground skews the reading; if the laptop must stay on its charger, leave RL off the
+       generator ground. 10 Hz, 100 mV p-p sine → 100 kΩ → LA; 100 Ω across LA–RA; generator ground → RA (and RL
+       only with the laptop on battery) (≈ 100 µV p-p at the inputs). Log 60 s; gain = 1,000 × measured ÷ applied
+       amplitude (step 5 formula).
+9. [ ] Repeat at **1 Hz**, and optionally at **0.5 Hz**: the AD8232's ≈ 0.5 Hz high-pass can weaken 0.5–1 Hz slow
+       waves, which A2 counts. If the 1 Hz (or 0.5 Hz) gain is clearly below the 10 Hz gain, the A2 threshold needs the
+       same correction on this board.
+10. [ ] Record both gains and the rate in `docs/STATUS.md` §3. No generator: a 10 Hz square wave from a spare
+       microcontroller through a large divider works (the ESP32-S3 has no DAC, and phone/laptop audio rolls off below
+       ≈ 20 Hz); a calibration sketch on the XIAO itself needs Farid's yes before the freeze, and the demo image
+       is re-flashed and its self-test re-checked afterwards.
+
+**On a person (battery or USB isolator only; a projector or monitor counts as mains)**
+11. [ ] Laptop on battery with the charger unplugged and nothing else attached, or USB through the isolator.
+12. [ ] Skin cleaned with alcohol, fresh gel electrodes: LA → Fp1 (left forehead above the eyebrow), RA → right
+        mastoid, RL → left mastoid.
+13. [ ] `demo_display.py live --source adc` (or `live_log.py`): eyes open 30 s / closed 30 s, three times; blink a
+        few times with eyes open.
+14. [ ] Blinks show as large peak-to-peak; alpha rises with eyes closed in ≥ 2 of 3 tries; `line_ratio` low; banner
+        mostly ✓ Signal OK. **If alpha doesn't show** but steps 7–9 passed and blinks look right, the front end is
+        probably fine and the montage is the limit (alpha is posterior; Fp1 sees it weakly): try once more with LA
+        moved behind the ear or to the upper neck under the hairline (same mastoid reference) before calling Plan B.
+15. [ ] **B, first look:** compare resting delta amplitude and max peak-to-peak with the Wake row above
+        (Fp1–mastoid usually reads larger than Fpz-Cz); within ≈ 2× is a sensible range for staging. The real
+        factor comes from the first overnight recording: our N3 delta amplitude against the training median 23 µV
+        (N3 peak-to-peak median 147 µV); A2 threshold = 55 µV × that factor, checked by replaying the night.
+
+**Decision**
+16. [ ] Plan A at the Tue 12-08 dry run only if step 7's **alpha-band noise is ≤ ≈ 1 µV** and step 14 shows alpha in
+        ≥ 2 of 3 tries (Fp1, or the moved LA position); the gain check (steps 8–9) is not part of the gate;
+        otherwise Plan B (Farid decides). Log the results here and post them to the cloud handoff.
+
+After the demo: a `FRONTEND_GAIN` value in `eegml/config.py` (replacing `PILL_GAIN`, set from the gain check) and
+LO+/LO− into the signal-quality banner (REQ-FEAT-08). The Pill path above stays for when it arrives.
 
 ## 0. Before soldering
 
