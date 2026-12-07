@@ -98,7 +98,7 @@ LO+/LO− open; ADS1115 ↔ XIAO unchanged (SDA D4, SCL D5, RDY D1, ADDR → GND
        1.6 µV). The broadband figure may sit higher with a snap cable and some mains pickup without affecting the demo.
 
 **A. Electrical gain (bench only, no electrodes on anyone: the generator is usually mains-powered)**
-8. [ ] **Laptop on battery, charger unplugged** (Mon 12-07, the day the generator is available). With a mains-powered
+8. [ ] **Laptop on battery, charger unplugged** (Tue 12-08: the generator moved from Mon 12-07). With a mains-powered
        generator and the laptop on its charger, both grounds are tied through earth, and RL (a driven output near
        VCC/2) pulled to generator ground skews the reading; if the laptop must stay on its charger, leave RL off the
        generator ground. 10 Hz, 100 mV p-p sine → 100 kΩ → LA; 100 Ω across LA–RA; generator ground → RA (and RL
@@ -216,3 +216,34 @@ The live view's banner (`demo_display.py live --source adc`) uses starting value
 `reports/xiao_live_fake_2026-11-22.txt`): 83,751 samples at 250.00 Hz, 0 missed samples, I2C errors or queue
 overflows, and the first 11 live windows match Python's reference features (worst 0.4 % of tolerance). What
 remains to be proved with the parts: the I2C reads, the ALERT/RDY interrupt and the actual rate.
+
+## ADC-only checks 12-07 (XIAO + ADS1115 + divider; no AD8232, no person)
+
+Bench run on 2026-12-07 with the demo image (C0 + A2, nothing flashed), XIAO on COM5, `scripts/live_log.py --mode adc`
+(A0−A1, ±2.048 V, 250 SPS set, 62.5 µV per count). Test plan from the cloud session (T2–T5). This proves what the
+section above left open: the I2C reads, the ALERT/RDY interrupt and the actual rate. Raw logs:
+`data/bringup_t*_2026-12-07.txt` (git-ignored).
+
+How the numbers are read: the firmware prints no raw counts and removes DC before its features. Noise SD comes from
+the band powers (SD = √(ΣP_b / 256) µV at gain 1,000, ÷ 0.0625 µV per count); the DC level of A0−A1 comes from the
+size of the filter's start-up transient, which scales linearly with the step (a −2.048 V step gives 2,671.1 µV
+peak-to-peak in the 2 s window, checked against `eegml.filters` to 0.1 µV). Sign from the wiring.
+
+| Test | A0 wired to | Meter | Board result | Verdict |
+|---|---|---|---|---|
+| T2 I2C | — | — | `LIVE ADC` accepted (configuration read back), boot "ADC found at 0x48" | PASS |
+| T3 zero input (60 s) | A1 | A0 = A1 = 1.64 V | 242.09 Hz, 14,526 data-ready interrupts = 14,526 samples + 0 missed; 0 I2C errors, 0 queue overflows, 0 timeouts; noise SD **0.10 counts** (6 µV at the ADC), 1–2 counts p-p; alpha-band noise 0.002 µV at the electrode (gate ≤ ≈ 1 µV); mains ratio 0.13; no clipping | PASS |
+| T4a (20 s) | ADS1115 GND | A0 = 0 V | A0−A1 = **−1.638 V, −26,206 counts**; no clipping; SD 0.73 counts; 242.13 Hz, 0 missed, 0 errors | PASS |
+| T4b (20 s) | ADS1115 VIN (3.3 V supply) | A0 = 3.283 V | A0−A1 = **+1.645 V, +26,318 counts** (expected 3.283 − 1.638 = 1.645 V); no clipping; SD 0.81 counts; 242.08 Hz, 0 missed, 0 errors | PASS |
+| T5 generator | — | — | Not run: generator available Tue 12-08 | Open |
+
+- **Rate:** 242.1 Hz in every run (−3.2 % from the nominal 250 SPS, inside the ADS1115's ±10 %), steady over 60 s.
+- **Divider:** A1 = 1.638 V = 0.499 × 3.283 V. With A0 off A1 the noise rises to ~0.8 counts because half of any
+  3.3 V supply ripple reaches A1; that is ≈ 0.05 µV at the electrode through the AD8232's gain of ≈ 1,100.
+- **Finding: loose A1 wire.** The first T4a run read every sample at the negative full-scale limit (−32,768 counts,
+  clip fraction 1.000, transient exactly that of a −2.048 V step) while the meter showed −1.63 V. Cause: a loose
+  connection on the divider-to-A1 wire; after reseating, T4a/T4b read correctly. If the clip flag ever shows on the
+  bench, check the A1 wire first.
+- **T5 (Tue 12-08, bench only, laptop on battery):** remove the A0 jumper; generator 10 Hz sine, 200 mV p-p, +1.65 V
+  offset, High-Z, signal → A0, ground → ADS1115 GND; 120 s; then 1 Hz. Expected at the placeholder gain 1,000:
+  ≈ 100 µV amplitude (log10 alpha power ≈ 6.1) at 10 Hz; delta dominant at 1 Hz.
