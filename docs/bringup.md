@@ -235,8 +235,13 @@ peak-to-peak in the 2 s window, checked against `eegml.filters` to 0.1 µV). Sig
 | T3 zero input (60 s) | A1 | A0 = A1 = 1.64 V | 242.09 Hz, 14,526 data-ready interrupts = 14,526 samples + 0 missed; 0 I2C errors, 0 queue overflows, 0 timeouts; noise SD **0.10 counts** (6 µV at the ADC), 1–2 counts p-p; alpha-band noise 0.002 µV at the electrode (gate ≤ ≈ 1 µV); mains ratio 0.13; no clipping | PASS |
 | T4a (20 s) | ADS1115 GND | A0 = 0 V | A0−A1 = **−1.638 V, −26,206 counts**; no clipping; SD 0.73 counts; 242.13 Hz, 0 missed, 0 errors | PASS |
 | T4b (20 s) | ADS1115 VIN (3.3 V supply) | A0 = 3.283 V | A0−A1 = **+1.645 V, +26,318 counts** (expected 3.283 − 1.638 = 1.645 V); no clipping; SD 0.81 counts; 242.08 Hz, 0 missed, 0 errors | PASS |
+| Demo screen (7 min) | A1 | — | `demo_display.py live --source adc --headless`: header "ADS1115, differential A0–A1, ADC found at 0x48"; 242.09 Hz; 0 missed / I2C errors / overflows; 0 % clipped; banner **"Bad signal: flat signal"** (correct for a jumpered input); stages after the 5-min warm-up, hatched as unreliable. PNG in `data/` | PASS |
+| Charger vs battery (60 s each) | ADS1115 GND | — | Charger: SD 0.68 counts, 4.8 counts p-p, mains ratio 0.044. Battery (Windows: discharging): SD 0.69, 4.8 p-p, 0.050. Same within spread: the residual ≈ 0.7 count is the XIAO's 3.3 V rail through the divider; the charger adds nothing | PASS |
+| Fake parity (60 s) | — | — | `live_log.py --mode fake`: FAKE PARITY PASS, 11 windows, 0 out of tolerance (worst 0.004); 249.99 Hz, 0 missed (Plan B path unchanged) | PASS |
 | T5 generator | — | — | Not run: generator available Tue 12-08 | Open |
 
+- **Also 12-07:** `python -m pytest` 107 passed. The live banner still says "check the Pill's power and leads" for a flat
+  signal; with the AD8232 that wording is wrong (cosmetic; a text change in `eegml/quality.py` needs Farid's OK).
 - **Rate:** 242.1 Hz in every run (−3.2 % from the nominal 250 SPS, inside the ADS1115's ±10 %), steady over 60 s.
 - **Divider:** A1 = 1.638 V = 0.499 × 3.283 V. With A0 off A1 the noise rises to ~0.8 counts because half of any
   3.3 V supply ripple reaches A1; that is ≈ 0.05 µV at the electrode through the AD8232's gain of ≈ 1,100.
