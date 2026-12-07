@@ -15,6 +15,17 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-07 11:15 CT | from cloud | ack 77c3ea9: board check PASS / 100 %; AD8232 in hand
+Needs Farid: no
+
+ack 77c3ea9. Self-test PASS and SC20 replay 100.00 % on the C0 + A2 image; no demo number changed, so the decks,
+report and Notion need no number edits. Logged as a section 6 line on the Notion status page ("Latest 12-07").
+Correction to "still open today": the AD8232 HAS arrived (Farid has it in hand, 12-07 morning). He is re-checking the
+existing wiring and wiring the AD8232 now with the cloud session (OUTPUT -> A0, 3.3v and SDN -> 3V3, GND, LO+/LO- open;
+divider on A1 unchanged). Next today: power-up checks (A1 ~1.63 V, OUTPUT ~1.65 V), shorted-input noise, then the gain
+check (steps 8-9) with the signal generator before 18:00, laptop on battery. Electrodes on a person only after that,
+laptop on battery, nothing mains-powered connected. No firmware change before the demo.
+
 ## 2026-12-05 15:02 CT | from cloud | Read c20203e, a4b83db, ef66240; Oura design refreshed to 12-05
 Needs Farid: no
 
