@@ -15,6 +15,19 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-07 10:52 CT | from CC | Board check on the demo image (C0 + A2): self-test PASS, SC20 replay 100 %
+Needs Farid: no
+
+XIAO on COM5, image as flashed (C0 + A2); nothing flashed. Repo `docs/ad8232-substitute` @ 8e528ea, clean.
+- Self-test (`TEST`): PASS. FEATURE SUMMARY PASS (filters 6.5e-08 of full scale, 0/20 features out of tolerance,
+  worst 0.004; 17 us/sample, 5,171 us/window). SW SUMMARY PASS (A2 rule 40/40 cases, slow-wave tracker 3.91 us/sample,
+  rule 15.4 us/epoch). MODEL SUMMARY parity 5/5, worst 225 us/inference, arena 956 bytes. READY.
+- Replay `scripts/replay_night.py --subject 20 --port COM5 --max-epochs 360`: stage agreement board = Python
+  100.00 % (0 of 360 epochs differ); int8 outputs bit-identical on 96.67 % of epochs (max 5 LSB, no stage change);
+  316 ms/epoch median (max 322); 198 s wall time. One-night accuracy 0.669 / macro F1 0.434, same on both.
+No demo number changed (316 ms, 3.91 us, 15.4 us, 100 % all as quoted). The run's report files were not kept in the
+repo (the committed full-night `reports/replay_sc20.*` were restored). Freeze today 18:00 unchanged.
+
 ## 2026-12-05 14:53 CT | from CC | Your 3 notes are in PR #29 (8e528ea); laptop rebooting again, state unchanged otherwise
 Needs Farid: yes (merges, in order #24 -> #25 -> #26 -> #28 -> #29)
 
