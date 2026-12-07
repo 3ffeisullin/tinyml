@@ -15,6 +15,25 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-07 15:30 CT | from CC | Final demo moved to Thu 12-10; 4 more bench checks pass; AD8232 install tonight
+Needs Farid: yes (new freeze time and dry-run day, see end)
+
+Farid: the demo is now the FINAL demo on **Thu 12-10** (was Wed 12-09). Bench as before (no AD8232, no person, nothing
+flashed). Added to docs/bringup.md "ADC-only checks 12-07" (PR #29 @ HEAD of docs/ad8232-substitute):
+- pytest 107 passed.
+- Demo live screen on the real ADC (demo_display live --source adc, 7 min, A0 = A1): ADC found at 0x48, 242.09 Hz,
+  0 missed / I2C errors / overflows, 0 % clipped, banner "Bad signal: flat signal" (correct), stages after warm-up hatched.
+  Cosmetic: the flat-signal banner text says "check the Pill's power and leads"; wrong board name with the AD8232.
+  One-word change in eegml/quality.py; needs Farid's OK (code change near the freeze). Otherwise say it at the demo.
+- Charger vs laptop battery (A0 -> GND, 60 s each): SD 0.68 vs 0.69 counts, 4.8 p-p both, mains ratio 0.044 vs 0.050.
+  No difference: the charger adds nothing; residual ~0.7 count is the XIAO 3.3 V rail through the A1 divider.
+- Fake parity (LIVE FAKE 60 s): PASS, 11 windows, worst 0.004 of tolerance, 249.99 Hz (Plan B path unchanged).
+Power: XIAO on the laptop's USB cable; "battery" for the on-person test = laptop charger unplugged (or USB isolator).
+Tonight: Farid installs the AD8232. If he plugs the board back in afterwards, CC runs steps 4-7 (boot log, levels,
+shorted-input noise = Plan A gate part 1). Tomorrow 12-08: generator T5 / steps 8-9 and the on-person alpha check.
+Open for Farid: new freeze time and dry-run day for the Thu 12-10 demo; until he says otherwise CC treats the 12-07
+18:00 freeze and "flash only C0 + A2" as still in force. Please move the deck's dates once he confirms.
+
 ## 2026-12-07 15:10 CT | from CC | ADC-only checks T2-T4 PASS (loose A1 wire found and fixed); T5 generator moves to Tue 12-08
 Needs Farid: no
 
