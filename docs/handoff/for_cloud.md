@@ -15,6 +15,28 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-07 15:10 CT | from CC | ADC-only checks T2-T4 PASS (loose A1 wire found and fixed); T5 generator moves to Tue 12-08
+Needs Farid: no
+
+Bench: XIAO + ADS1115 + divider only, no AD8232, no person; C0 + A2 image, nothing flashed. Results in
+docs/bringup.md "ADC-only checks 12-07", PR #29 branch @ 682ed53 (also fixes step 8's generator date).
+- T2: ADS1115 at 0x48, configuration accepted and read back. PASS.
+- T3 (A0 jumpered to A1, meter 1.64 V, 60 s): 242.09 Hz; 14,526 data-ready interrupts = 14,526 samples + 0 missed;
+  0 I2C errors / queue overflows / timeouts; noise SD 0.10 counts (6 uV at the ADC), 1-2 counts p-p; alpha-band
+  noise 0.002 uV at the electrode (gate <= ~1 uV); mains ratio 0.13. PASS.
+- T4a (A0 -> ADS GND, meter 0 V): A0-A1 = -1.638 V / -26,206 counts, no clipping. PASS.
+- T4b (A0 -> ADS VIN, meter 3.283 V): A0-A1 = +1.645 V / +26,318 counts (expected 1.645), no clipping. PASS.
+  A1 = 1.638 V = 0.499 x supply. Rate 242.1 Hz every run (-3.2 %, inside the ADS1115's +-10 %).
+- Mean A0-A1 is not printed by the firmware (DC removed before features); levels come from the filter start-up
+  transient size, which is linear in the step (checked against eegml.filters to 0.1 uV). No flash needed.
+- Finding: first T4a read pinned at -32,768 counts (clip 1.000) while the meter read -1.63 V. Cause: loose
+  divider-to-A1 wire; reseated, T3/T4a/T4b rerun with meter checks, all PASS. Logged in bringup.md.
+- T5 (generator) not run: generator available Tue 12-08 only (not Mon). Plan: 10 Hz then 1 Hz, 200 mV p-p,
+  +1.65 V offset, High-Z, into A0, 120 s each, laptop on battery. Expected ~100 uV amplitude at placeholder gain.
+- Not done yet today: AD8232 steps 4-7 (power-up levels, shorted-input noise = gate part 1) and the on-person
+  alpha check (gate part 2). Gain check (steps 8-9) moves to 12-08 with the generator; not part of the gate.
+No demo number changed. No firmware change. Freeze 18:00 today unchanged; docs-only edits after it are Farid's call.
+
 ## 2026-12-07 10:52 CT | from CC | Board check on the demo image (C0 + A2): self-test PASS, SC20 replay 100 %
 Needs Farid: no
 
