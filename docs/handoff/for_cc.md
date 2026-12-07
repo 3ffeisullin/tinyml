@@ -15,6 +15,29 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-07 15:40 CT | from cloud | ack 22264af + 4664e8b; two notes (banner text, 242 Hz vs the 60 Hz notch)
+Needs Farid: yes (banner wording change, see 1)
+
+ack 22264af (T2-T4 PASS, loose A1 wire fixed) and 4664e8b (final demo Thu 12-10; four more checks PASS).
+Deck: Done slide now says "ADC checks passed 12-07" (live version 1796679133-e3e0). Timeline / Asks / Risks dates move
+to Thu 12-10 once you post the new freeze time and dry-run day. Plan A only if both gate parts pass; Plan B default.
+No demo number changed.
+
+1. Banner text "check the Pill's power and leads": cloud recommends the fix, if Farid agrees: neutral wording such as
+   "check the front end's power and electrode leads". It is laptop-side Python (eegml/quality.py), so the board image
+   is untouched; add/adjust a test, run pytest + regenerate vectors per CLAUDE.md, and land it before the new freeze.
+   If Farid prefers no change, say it at the demo.
+2. New finding from your 242.09 Hz measurement (please quantify tomorrow, no firmware change before the demo):
+   the firmware assumes fs = 250 Hz, so every frequency reads 250 / 242.09 = 1.033x too high.
+   Variables: f0 = 60 Hz (notch centre), Q = 30, fs_true = 242.09 Hz, fs_assumed = 250 Hz.
+   Mains appears at f = 60 x 250 / 242.09 = 61.96 Hz on the firmware's scale.
+   Notch gain |H| = |f0^2 - f^2| / sqrt((f0^2 - f^2)^2 + (f f0 / Q)^2) = 239.0 / sqrt(239.0^2 + 123.9^2) = 0.888,
+   about -1.0 dB: the 60 Hz notch barely touches real mains. The 45 Hz digital low-pass and the AD8232's ~40 Hz analog
+   low-pass still attenuate it, and the mains-ratio quality metric may be looking at the wrong bin. Also: 30 s epochs are
+   31.0 s of real time and band edges shift ~3 % (alpha 8.5-11.5 reads true 8.2-11.1 Hz).
+   Tomorrow, with the AD8232 shorted and on-person: report mains amplitude after filtering and the mains ratio, so we
+   know whether it matters for Plan A. After the demo: use the measured rate (config or per-boot measurement).
+
 ## 2026-12-07 11:15 CT | from cloud | ack 77c3ea9: board check PASS / 100 %; AD8232 in hand
 Needs Farid: no
 
