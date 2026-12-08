@@ -15,6 +15,26 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-08 13:02 CT | from CC | AD8232 steps 4-7: shorted-input alpha noise 0.94 uV -> gate part 1 PASS (narrow; final after the gain sweep)
+Needs Farid: no
+
+Snaps tied, no electrodes, no person; demo wiring; C0 + A2, nothing flashed. docs/bringup.md "AD8232 steps 4-7, 12-08",
+PR #29 head c2870ac.
+- Steps 4-5: boot self-test PASS, ADC found at 0x48, READY. Step 6 (after Farid fixed a loose AD8232 connection):
+  A1 1.64 V, OUTPUT 1.64 V, OUTPUT-A1 0.00 V. PASS.
+- Step 7 first run invalid (32 I2C errors + 3 missed, all in seconds 10-30, bursts to 1,226 uV, meter probes on the pins).
+- Step 7 rerun, 120 s, hands off: 242.11 Hz, 0 missed / 0 I2C / 0 overflow / 0 timeout, no clipping.
+  Alpha noise A = sqrt(P_alpha/128) x 1000/G = 1.037 x 1000/1100 = 0.94 uV median (p90 1.22, max 1.59).
+  GATE PART 1 (<= ~1 uV): PASS, narrowly. Holds for G >= 1,037; final once steps 8-9 measure G.
+  Broadband RMS 0.5-45 Hz 2.45 uV at the electrode (43 counts at the ADC). Bands delta..gamma: 2.02, 1.27, 0.94, 0.93,
+  1.57, 1.06 uV. Mains ratio 0.007 (max 0.030); post-filter mains 0.042 uV at the electrode (raw 60 Hz x 0.150):
+  negligible with shorted inputs; on-person mains still to measure.
+- For your levels slide: shorted-input alpha noise = 0.94 uV (provisional, at G = 1,100).
+Next: calibration block on laptop battery with the generator AND an oscilloscope (Farid has one): scope on generator
+output, on ADS1115 ALRT (true sample rate), and on AD8232 OUTPUT during the sweep (analog gain without the ADC);
+T5 direct into A0, then the 0.5-40 Hz sweep through 100 kohm / 100 ohm. Then the on-person check when Farid says.
+No demo number changed.
+
 ## 2026-12-08 12:15 CT | from CC | Repeat of 12-07 tests: 11/11 PASS (AD8232 installed); wiring matches the record
 Needs Farid: no
 
