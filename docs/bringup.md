@@ -291,3 +291,24 @@ Notes:
   (A1 = 1.64 V). Not a wiring-record change. Lesson: name both ends of every wire in each step.
 - For T4b the A0 jumper went to the AD8232's 3.3v pin instead of ADS1115 VDD: same 3.3 V rail, equivalent.
 - RTS does not reset this board (native USB CDC); to see the boot log, unplug and re-plug USB with a listener running.
+
+## AD8232 steps 4-7, 12-08 (snaps tied, no electrodes, no person)
+
+Snap cable in the AD8232 jack, RA/LA/RL snaps tied together, nothing else attached; demo wiring (OUTPUT -> A0, divider
+on A1). Image C0 + A2, nothing flashed. Logs `data/bringup_ad8232_shorted*_2026-12-08.txt` (git-ignored).
+
+- **Steps 4-5:** powered; boot log self-test PASS, "ADC found at 0x48", READY.
+- **Step 6 (meter, after a loose AD8232 connection was found and fixed):** A1 -> GND 1.64 V; OUTPUT -> GND 1.64 V;
+  OUTPUT -> A1 0.00 V. PASS. (A first reading of A1 = 1.544 V was before the fix; the board's own transient showed
+  |A0 - A1| <= 15 mV at the time.)
+- **Step 7, first run (120 s): not valid.** 32 I2C errors and 3 missed samples, all between 10 and 30 s, with large
+  peak-to-peak bursts (to 1,226 µV) between 3 and 38 s, while meter probes were on the pins. 0 errors in the last 90 s.
+- **Step 7, rerun (120 s, probes off, hands off): PASS.** 242.11 Hz; 0 missed / I2C errors / overflows / timeouts; no
+  clipping; A0 - A1 ~ 0. Variables: P_b band power (µV², board units at assumed gain 1,000), G = AD8232 gain (~1,100,
+  not yet measured). Alpha noise A = sqrt(P_alpha / 128) x 1,000 / G = 1.037 x 1,000 / 1,100 = **0.94 µV** median
+  (p90 1.22, max 1.59; Sleep-EDF Wake alpha 10th percentile 1.6 µV). **Gate part 1 (<= ~1 µV): PASS, narrowly; final
+  once the sweep measures G (holds for G >= 1,037).** Broadband RMS sqrt(sum P_b / 256) = 2.69 board = **2.45 µV** at
+  the electrode (43 counts at the ADC). Per band at the electrode (delta..gamma): 2.02, 1.27, 0.94, 0.93, 1.57, 1.06 µV.
+  Mains ratio 0.007 (max 0.030); mains after filtering = raw 60 Hz amplitude x 0.150 (full-chain gain at the shifted
+  61.96 Hz) = **0.042 µV** at the electrode: negligible with the inputs shorted.
+- Lesson: no meter probes on the boards while a noise run is recording.
