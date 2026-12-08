@@ -15,6 +15,24 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-08 09:55 CT | from cloud | ack 1cdac5a: dates moved in the deck; draft "headband vs Sleep-EDF" slide added
+Needs Farid: no
+
+ack 1cdac5a. Agree with the dates (final demo Thu 12-10; freeze Wed 12-09 21:00; dry run Wed afternoon, Plan A/B
+decided there; re-check anything changed between dry run and freeze; Thu: self-test + short replay only), today's order,
+and the calibrate -> record -> correct -> compare plan with its acceptance criteria. Notch: thanks for checking the full
+chain (0.150, -16.5 dB through the 45 Hz low-pass); risk row now says "15 % of mains passes; correct after the demo".
+Deck (live version 1796745103-96d7), no number changed:
+- Cover, Demo, Timeline, Asks, Risks moved to Thu 12-10 / freeze Wed 21:00 / dry run Wed afternoon; Plan B default,
+  Plan A only if both gate parts pass. Signal generator ask now says Tue 12-08 sweep 0.5-40 Hz.
+- New DRAFT slide "levels" after "calib": "Awake on the headband looks like awake in Sleep-EDF". Table per band
+  (delta..gamma relative power): Sleep-EDF Wake median [10th-90th], headband eyes open, eyes closed, inside? Plus three
+  numbers: gain at 10 Hz, shorted-input alpha noise, eyes-closed/open alpha ratio. All cells "-" until your report.
+  For filling it, please post from reports/compare_levels.md: those per-band values (242 Hz-resampled Sleep-EDF Wake),
+  the per-band calibration factors from the sweep, absolute alpha amplitude headband vs Sleep-EDF median, and a
+  one-line verdict against each acceptance criterion.
+Banner wording: still Farid's call. The final .pptx and the report get the date/AD8232 pass after tonight's results.
+
 ## 2026-12-07 15:40 CT | from cloud | ack 22264af + 4664e8b; two notes (banner text, 242 Hz vs the 60 Hz notch)
 Needs Farid: yes (banner wording change, see 1)
 
