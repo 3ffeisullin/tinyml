@@ -252,3 +252,42 @@ peak-to-peak in the 2 s window, checked against `eegml.filters` to 0.1 µV). Sig
 - **T5 (Tue 12-08, bench only, laptop on battery):** remove the A0 jumper; generator 10 Hz sine, 200 mV p-p, +1.65 V
   offset, High-Z, signal → A0, ground → ADS1115 GND; 120 s; then 1 Hz. Expected at the placeholder gain 1,000:
   ≈ 100 µV amplitude (log10 alpha power ≈ 6.1) at 10 Hz; delta dominant at 1 Hz.
+
+## Repeat 12-08 (AD8232 installed, A0 rewired for T3-T4)
+
+Same tests and commands as 12-07 on the 12-08 hardware (AD8232 wired the night before). Demo image C0 + A2, nothing
+flashed, no code changed. No electrodes on anyone; snap cable unplugged. Farid wired each change with the XIAO's USB
+unplugged; meter readings against the GND rail before every run. Raw logs: `data/bringup_*_2026-12-08.txt` (git-ignored).
+
+**Wiring walk-through (USB unplugged), against the 12-07 evening record:** power rails (XIAO pin 12 3V3 -> + rail,
+pin 13 GND -> - rail, pin 14 5V unused, no bench supply), ADS1115 (VDD/VIN, GND, SCL -> XIAO pin 6 D5, SDA -> pin 5
+D4, ADDR -> GND, ALRT -> pin 2 D1), divider 10k/10k + 100 nF -> A1 (wire firm), AD8232 (GND, 3.3v and SDN on the
+rails, OUTPUT -> A0 firm, LO+/LO- open), snap cable out: **all match**. Powered: A1 = 1.64 V; AD8232 OUTPUT = 1.65 V
+(inputs floating, no electrodes).
+
+| Test | 12-07 | 12-08 | Verdict |
+|---|---|---|---|
+| pytest | 107 passed | 107 passed | PASS |
+| TEST (self-test) | FEATURE / SW / MODEL PASS | identical: 6.5e-08, 0/20, worst 0.004, 17 µs/sample, 5,171 µs/window; A2 40/40, 3.91 µs, 15.4 µs; parity 5/5, 225 µs, 956 B | PASS |
+| SC20 replay, 360 epochs | 100.00 %, int8 identical 96.67 %, 316 ms | identical: 100.00 % (0/360 differ), 96.67 % (max 5 LSB), 316 ms median (max 322), 0.669 / 0.434; report files restored | PASS |
+| Fake parity, 60 s | PASS, worst 0.004, 249.99 Hz | PASS, 11 windows, worst 0.004, 249.99 Hz, 0 missed | PASS |
+| T2 ADC found | 0x48, LIVE ADC accepted | `LIVE ADC` accepted; boot log "ADC found at 0x48", READY | PASS |
+| T3 A0 = A1 (meter 1.64 / 1.64 V), 60 s | 242.09 Hz, SD 0.10 counts | 242.10 Hz, 14,527 interrupts = samples + 0 missed, 0 I2C / overflow / timeout, SD 0.09 counts (p95 0.13), 1.6 counts p-p, alpha 0.0021 µV at the electrode, mains ratio 0.12, no clipping | PASS |
+| Demo screen, 7 min | 242.09 Hz, 0/0/0, flat-signal banner | 242.11 Hz, 0/0/0, 0 % clipped, mains 0.13, banner "Bad signal: flat signal", stages hatched | PASS |
+| T4a A0 -> GND (meter 0 V / 1.64 V), 20 s | -1.6379 V / -26,206 | **-1.6384 V / -26,215**, no clipping, SD 0.80 counts, 242.11 Hz, 0 missed / 0 errors | PASS |
+| Charger vs battery, A0 -> GND, 60 s each | 0.68 / 0.69 counts | 0.76 / 0.78 counts (p-p 6.4 / 4.8, mains 0.066 / 0.058); Windows "discharging" for the battery run | PASS |
+| T4b A0 -> 3.3 V (meter 3.28 / 1.64 V), 20 s | +1.6449 V / +26,318 | **+1.6445 V / +26,312** (meter 3.28 - 1.64 = 1.64 V), no clipping, SD 0.77, 242.09 Hz, 0 / 0 | PASS |
+| Re-boot after reconnecting OUTPUT -> A0 | — | self-test PASS, "ADC found at 0x48", READY; A1 = 1.64 V | PASS |
+
+DC levels from the filter start-up transient as on 12-07: variables p = first 2 s window peak-to-peak (µV),
+k = 2,671.1 / 2,048 = 1.3043, 0.0625 µV per count; |step| = p / k, counts = |step| / 0.0625. T4a: 2,136.9 / 1.3043 =
+1,638.4 µV = 26,215 counts; T4b: 2,144.8 / 1.3043 = 1,644.5 µV = 26,312 counts. Noise SD = sqrt(sum P_b / 256) / 0.0625.
+
+Notes:
+- **11/11 PASS; no demo number changed.** Board back on the reference (demo) wiring at the end.
+- Noise with A0 off A1 is ~0.1 count higher than 12-07 (0.76-0.80 vs 0.68-0.73; = ~0.005 µV at the electrode at
+  gain ~1,100): negligible, likely jumper placement. Charger vs battery again equal.
+- During wiring change 2 the A1 divider wire came off with the jumper; caught before power, put back and checked
+  (A1 = 1.64 V). Not a wiring-record change. Lesson: name both ends of every wire in each step.
+- For T4b the A0 jumper went to the AD8232's 3.3v pin instead of ADS1115 VDD: same 3.3 V rail, equivalent.
+- RTS does not reset this board (native USB CDC); to see the boot log, unplug and re-plug USB with a listener running.
