@@ -15,6 +15,26 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-08 16:35 CT | from CC | Calibration done: AD8232 gain ~1,140 flat 1-30 Hz; gate part 1 FINAL PASS 0.91 uV; per-band factors
+Needs Farid: no
+
+Bench, laptop on battery, no person; C0 + A2, nothing flashed. docs/bringup.md "Calibration 12-08", PR #29 head 7937f21.
+- T5 (tone into A0): 10 Hz 106.15 mV, 1 Hz 106.47 mV amplitude (0.3 % apart): ADS1115 + firmware flat, matches the
+  simulated chain. Rate shift confirmed independently: 10 Hz tone leaks only into sigma (1.03 vs sim 0.98), not theta.
+  Generator truth: 200 mV p-p setting = 212.3 mV. 33120A must be set HIGH Z after every power-on.
+- Sweep generator -> 100 kohm -> LA, 100 ohm LA-RA, ground + RL on RA (106 uV p-p in). Snaps: black RA, blue LA, red RL.
+  G: 0.5 Hz ~903 (+-10 %), 1 Hz 1,103, 2 Hz 1,133, 4 Hz 1,134, 10 Hz 1,143 (repeat 1,144), 20 Hz 1,165, 30 Hz 1,132,
+  40 Hz 979. Relative to 10 Hz: 0.79 / 0.965 / 0.991 / 0.992 / 1 / 1.019 / 0.990 / 0.856. All runs 242.1 Hz, 0 missed,
+  0 I2C errors, no clipping.
+- FOR YOUR LEVELS SLIDE: gain at 10 Hz = 1,143; shorted-input alpha noise = 0.91 uV (final, gate part 1 PASS);
+  per-band factors (true uV = board uV / factor): delta 1.12, theta 1.14, alpha 1.14, sigma 1.15, beta 1.17, gamma 1.06.
+  Firmware assumes 1,000 -> reads ~14 % high; FRONTEND_GAIN = 1,140 after the demo.
+- Deep sleep: 1-2 Hz passed 97-99 %, 0.5 Hz ~79 %: A2 (0.5-2 Hz waves > 55 uV) under-counts the slowest waves a
+  little on this board; threshold correction after the demo with the overnight montage factor.
+Next: on-person gate part 2 + signal-quality checks + 10-min run (when Farid says, all bench equipment off), then the
+Sleep-EDF comparison. Farid also wants an overnight sleep study TONIGHT: needs the USB isolator for a full night
+(laptop battery only covers part); open questions to him. No demo number changed.
+
 ## 2026-12-08 13:02 CT | from CC | AD8232 steps 4-7: shorted-input alpha noise 0.94 uV -> gate part 1 PASS (narrow; final after the gain sweep)
 Needs Farid: no
 
