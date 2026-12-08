@@ -312,3 +312,47 @@ on A1). Image C0 + A2, nothing flashed. Logs `data/bringup_ad8232_shorted*_2026-
   Mains ratio 0.007 (max 0.030); mains after filtering = raw 60 Hz amplitude x 0.150 (full-chain gain at the shifted
   61.96 Hz) = **0.042 µV** at the electrode: negligible with the inputs shorted.
 - Lesson: no meter probes on the boards while a noise run is recording.
+
+## Calibration 12-08: T5 (tone into A0) and end-to-end AD8232 sweep (no person, laptop on battery)
+
+Bench only; laptop on battery throughout (Windows "discharging"); demo image C0 + A2, nothing flashed, no code changed.
+Generator HP 33120A, set to **HIGH Z** (it powers up in 50 Ω mode and then doubles its real output into our high
+impedance: scope read 3.27 V average for a 1.65 V setting until changed). Scope Keysight DSO-X 2002A, 10:1 probe.
+Logs `data/bringup_t5_*` and `data/bringup_sweep_*_2026-12-08.txt` (git-ignored); helper `data/sweep_point.py`.
+
+Method: each run's band power P_b (board units, assumed gain 1,000) against the exact digital chain simulated at the
+measured rate (242.1 Hz; filters assume 250 Hz). r = simulated response of the band containing the tone (Hann window,
+filters, rate shift). Tone amplitude A = sqrt(P_b / 128) / r.
+
+**T5, generator straight into A0 (AD8232 off A0):** 10 Hz: A = 106.15 mV (212.3 mV p-p for a 200 mV setting; scope
+~220); 1 Hz: A = 106.47 mV (r = 0.9113). Agreement 0.3 %: the ADS1115 + firmware path is flat 1-10 Hz and matches the
+simulation. The 10 Hz tone leaked only into sigma (1.03 µV, sim 0.98) and not theta (0.06), as predicted at 242.11 Hz
+(at 250 Hz it would leak equally, 0.77 / 0.77): independent confirmation that the board sees 10 Hz as 10.33 Hz.
+(Generator offset was ~0.16 V, not 1.65 V: harmless for this AC test, A0 stayed 0.05-0.27 V.)
+
+**Sweep through the AD8232:** generator -> 100 kΩ -> blue snap (LA); 100 Ω across blue (LA) and black (RA); generator
+ground + red snap (RL) on black (RA); no instrument ground on the circuit GND. Snap colours confirmed by continuity:
+**black = RA, blue = LA, red = RL**. Input: 100 mV p-p setting = 106.15 mV true, / 1,001 = 106.0 µV p-p (A = 53.02 µV).
+G = 1,000 x A_board / 53.02.
+
+| f (Hz) | 0.5 | 1 | 2 | 4 | 10 | 20 | 30 | 40 |
+|---|---|---|---|---|---|---|---|---|
+| firmware scale (Hz) | 0.52 | 1.03 | 2.07 | 4.13 | 10.33 | 20.65 | 30.98 | 41.30 |
+| band | delta | delta | delta | delta | alpha | beta | gamma | gamma |
+| r | 0.330 | 0.911 | 0.998 | 0.990 | 1.000 | 0.999 | 0.984 | 0.835 |
+| **G** | **~903 (±10 %)** | **1,103** | **1,133** | **1,134** | **1,143** | **1,165** | **1,132** | **979** |
+| G / G(10 Hz) | ~0.79 | 0.965 | 0.991 | 0.992 | 1.000 | 1.019 | 0.990 | 0.856 |
+
+All runs: 242.10-242.12 Hz, 0 missed, 0 I2C errors, no clipping, mains ratio <= 0.007. 10 Hz repeated: 1,144 / 1,143.
+The 0.5 Hz point is uncertain (r changes ~10 % per 0.02 Hz there). Two points were first taken with a doubled generator
+output (amplitude re-entered by mistake; 2 Hz read 2,194): discarded and redone after re-checking 10 Hz.
+
+**Per-band factors** (true µV at the electrodes = board µV / factor): delta 1.12 (0.5 Hz end ~0.90), theta 1.14,
+alpha 1.14, sigma 1.15, beta 1.17, gamma 1.06.
+
+**Results:**
+- Gain ~1,140 flat within ±3 % over 1-30 Hz (SparkFun nominal ~1,100); the firmware's 1,000 reads ~14 % high. After the
+  demo: `FRONTEND_GAIN` = 1,140.
+- **Gate part 1 final: PASS.** Shorted-input alpha noise = 1.037 x 1,000 / 1,143 = **0.91 µV** (<= ~1 µV).
+- Deep sleep: 1-2 Hz passed at 97-99 %, 0.5 Hz at ~79 %: slow waves at 0.5-1 Hz read up to ~20 % small on this board
+  (A2 counts 0.5-2 Hz waves over 55 µV); correct the A2 threshold after the demo, with the overnight montage factor.
