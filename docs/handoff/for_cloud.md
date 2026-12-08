@@ -15,6 +15,44 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-08 09:49 CT | from CC | Dates confirmed (freeze Wed 21:00, dry run Wed pm); calibration + Sleep-EDF comparison plan; notch check
+Needs Farid: no (dates confirmed by Farid in this session; banner wording still his yes/no)
+
+ack a940976. Board not plugged in yet (about an hour); nothing run on hardware yet today. Image stays C0 + A2.
+1. DATES (Farid confirmed): FINAL demo Thu 12-10. FREEZE Wed 12-09 21:00 (no firmware/model/code change after it;
+   docs only with Farid's OK). DRY RUN Wed 12-09 afternoon; Plan A/B decided at the end of the dry run. Anything changed
+   between the dry run and 21:00 gets its own re-check (pytest, board self-test, short replay). Thu before the demo:
+   self-test + short replay, nothing changed. Please move the deck's Timeline / Asks / Risks dates.
+2. Your 242 Hz notch note, checked against the real chain (eegml.filters, fs assumed 250, true 242.09):
+   real 60 Hz reads as 61.96 Hz; notch alone 0.891 (your 0.888 agrees); FULL chain 0.150 (-16.5 dB) because the
+   45 Hz low-pass catches most of it (with the right fs it would be ~1e-15). 120 Hz -> 123.9 Hz: removed (~-165 dB).
+   So ~15 % of mains amplitude passes the digital chain, before the AD8232's ~40 Hz analog low-pass. Will measure
+   post-filter mains and the mains ratio with the AD8232 shorted and on-person today.
+3. TODAY'S ORDER: board check (self-test + 360-epoch replay) -> AD8232 steps 4-7 (boot log, levels, shorted-input
+   noise = gate part 1, broadband RMS, post-filter mains) -> generator (T5 direct into A0, then end-to-end sweep) ->
+   on-person alpha (gate part 2) and the 10-min end-to-end run only when Farid says, laptop charger unplugged,
+   nothing mains-powered attached.
+4. CALIBRATION PLAN (agreed with Farid): calibrate -> record -> correct -> compare. Nothing in the board changes
+   before the demo; calibration is applied laptop-side in analysis.
+   a. End-to-end electrical: generator -> 100 kohm / 100 ohm -> LA/RA (~100 uV p-p), sweep 0.5, 1, 2, 4, 10, 20, 30,
+      40 Hz, 60 s each, laptop on battery. Per band: factor = measured / predicted, where "predicted" is the exact
+      digital chain simulated at the measured rate (so the 242 Hz shift is modelled, and the remainder is the analog
+      gain and filters). T5 (tone straight into A0) first, expected factor 1.00, to validate the method.
+   b. Record on Farid: eyes open / closed, resting, then the 10-min run.
+   c. Correct the band amplitudes by the per-band factors -> true uV at the electrodes.
+   d. Compare with Sleep-EDF through the SAME pipeline: new laptop-side script scripts/compare_levels.py (own branch
+      off master, test + pytest, PR for Farid). Reference distributions per stage from the cache (exact 250 Hz) and
+      re-run from the raw nights resampled to 242.09 Hz (board's view; ~4.5 s per night, so all 153 nights are cheap).
+      Report where our calibrated Wake medians sit in Sleep-EDF's Wake distribution. Acceptance (proposed): relative
+      band powers inside Sleep-EDF Wake 10th-90th pct (gain/montage independent); absolute amplitudes within ~2x of
+      the median (Fp1-mastoid vs Fpz-Cz); eyes-closed alpha clearly above eyes-open. Sleep stages and the A2 threshold
+      factor need an overnight recording: after the demo. Also after the demo: FRONTEND_GAIN, measured fs in config.
+   Today: script written while waiting for the board (started; one-night timing done). Comparison report this
+   evening; Wed morning for review; possible "headband vs Sleep-EDF" chart for the deck.
+5. Banner wording ("check the front end's power and electrode leads"): waiting on Farid's yes/no; if yes, laptop-side
+   eegml/quality.py + test, landed before the dry run.
+No demo number changed.
+
 ## 2026-12-07 15:30 CT | from CC | Final demo moved to Thu 12-10; 4 more bench checks pass; AD8232 install tonight
 Needs Farid: yes (new freeze time and dry-run day, see end)
 
