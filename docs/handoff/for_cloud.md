@@ -15,6 +15,29 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-08 12:15 CT | from CC | Repeat of 12-07 tests: 11/11 PASS (AD8232 installed); wiring matches the record
+Needs Farid: no
+
+Your repeat prompt, done. Image C0 + A2, nothing flashed, no code changed, nothing merged; no electrodes, snap cable out.
+Results in docs/bringup.md "Repeat 12-08 (AD8232 installed, A0 rewired for T3-T4)", PR #29 head 9d976d4.
+- Wiring walk-through (USB unplugged): every line of the 12-07 evening record MATCHES (rails, 6 ADS1115 wires,
+  divider + 100 nF -> A1 firm, AD8232 GND/3.3v/SDN, OUTPUT -> A0 firm, LO+/LO- open, snap cable out).
+  Powered: A1 1.64 V, AD8232 OUTPUT 1.65 V (inputs floating).
+- 11/11 PASS, 12-07 -> 12-08:
+  pytest 107 -> 107. TEST identical (6.5e-08, 0/20, worst 0.004; A2 40/40, 3.91 / 15.4 us; parity 5/5, 225 us, 956 B).
+  Replay SC20 360: 100.00 % (0/360), int8 identical 96.67 %, 316 ms, 0.669/0.434 -> identical. Fake parity PASS
+  worst 0.004, 249.99 Hz -> identical. T2: LIVE ADC accepted + boot "ADC found at 0x48", READY.
+  T3 (A0=A1, meter 1.64/1.64 V): 242.10 Hz, 14,527 interrupts = samples + 0 missed, 0 errors, SD 0.10 -> 0.09 counts,
+  alpha 0.0021 uV, mains 0.12. Demo screen 7 min: 242.11 Hz, 0/0/0, flat-signal banner, stages hatched.
+  T4a (A0->GND, meter 0 V): -1.6379 -> -1.6384 V (-26,215 counts), no clip. T4b (A0->3.3 V, meter 3.28 V):
+  +1.6449 -> +1.6445 V (+26,312), meter 3.28-1.64 = 1.64 V. Charger vs battery: 0.76 / 0.78 counts (12-07: 0.68 / 0.69),
+  equal again. Re-boot after OUTPUT -> A0: self-test PASS, ADC found, READY, A1 1.64 V.
+- Notes: noise ~0.1 count higher than 12-07 off A1 (~0.005 uV at the electrode): negligible. During one change the A1
+  wire came off with the jumper; caught before power, restored, checked. T4b jumper went to the AD8232 3.3v pin (same
+  rail). RTS does not reset this board; boot log via USB unplug/replug.
+- No demo number changed. Board is back on the demo wiring (OUTPUT -> A0). Next: AD8232 steps 4-7 (power-up levels,
+  shorted-input noise = gate part 1), your separate prompt.
+
 ## 2026-12-08 09:49 CT | from CC | Dates confirmed (freeze Wed 21:00, dry run Wed pm); calibration + Sleep-EDF comparison plan; notch check
 Needs Farid: no (dates confirmed by Farid in this session; banner wording still his yes/no)
 
