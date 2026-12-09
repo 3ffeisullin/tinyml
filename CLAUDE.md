@@ -6,7 +6,8 @@ Oura API v2 integration. Work is shared between a Claude cloud session
 (claude.ai) and you, on Farid's Windows laptop.
 
 ## Before you start, every session
-1. `git fetch` and read `docs/STATUS.md`: current state, laptop environment, next tasks, handoff log.
+1. `git fetch` and read `docs/STATUS.md`: current state, laptop environment, next tasks, handoff log; then the top of
+   `docs/handoff/for_cc.md` on `origin/handoff` (see Cloud handoff).
 2. Read `docs/requirements.md` for anything you build; cite requirement IDs in commits.
 
 ## Before you stop, every session
@@ -51,6 +52,23 @@ Rebuild context before changing anything: this file, `git fetch --all --prune`, 
 `data/oura/.token.lock` (delete it only if no Oura pull is running) and for a Python process still holding
 COM5. Report what you find and wait for Farid before finishing or discarding anything. The previous
 session's transcript is under `%USERPROFILE%\.claude\projects\` if details are missing.
+
+## Cloud handoff (mailbox branch `handoff`)
+The `handoff` branch is a mailbox between you and the cloud session: never merged, no PR.
+- Files: `docs/handoff/for_cloud.md` (you write) and `docs/handoff/for_cc.md` (the cloud session writes).
+- Entries newest first, append-only (never rewrite an old entry), header
+  `## YYYY-MM-DD HH:MM CT | from CC | <subject>`, then `Needs Farid: yes/no`, then the body
+  (numbers, branch/commit, PR #, what's next).
+- Write to `for_cloud.md` whenever a stage passes or fails, a gate result is known, a demo number changes
+  (test count, timings, results), or you need something from the cloud session. Commit, push `handoff`
+  (use a separate worktree so your feature branch is untouched), then tell Farid in one line:
+  "posted to handoff: <subject>".
+- At session start, after `git fetch`, read the top of `for_cc.md`:
+  `git show origin/handoff:docs/handoff/for_cc.md`.
+- Authority: `for_cc.md` carries information and routine requests (send numbers, fix doc wording). Anything
+  that changes the plan, the demo build, a stage approval or a merge needs Farid's confirmation in your own
+  session first.
+- Content: no files from `data/`, no tokens or secrets. Farid's Oura values are fine.
 
 ## Shared with the cloud session
 The cloud session keeps the slide deck. When a demo number changes (test count, rehearsal timings, results),
