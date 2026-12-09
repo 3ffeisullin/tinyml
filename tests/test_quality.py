@@ -11,8 +11,8 @@ GOOD = (60.0, 0.05, 0.0)           # ptp uV, mains ratio, clip fraction: ordinar
 def test_classify_each_failure():
     assert classify_window(*GOOD).level == OK
     assert classify_window(0.5, 0.05, 0.0).level == BAD and "flat" in classify_window(0.5, 0.05, 0.0).reasons[0]
-    assert classify_window(250, 0.05, 0.0).level == WARN                               # a blink
-    assert classify_window(900, 0.05, 0.0).level == BAD
+    assert classify_window(800, 0.05, 0.0).level == WARN                               # a blink (headband 12-08)
+    assert classify_window(2000, 0.05, 0.0).level == BAD
     assert classify_window(60, 0.8, 0.0).level == WARN
     off = classify_window(60, 5.0, 0.0)
     assert off.level == BAD and "mains" in off.reasons[0]
@@ -21,7 +21,7 @@ def test_classify_each_failure():
 
 
 def test_worst_reason_first():
-    wq = classify_window(250, 5.0, 0.0)                     # blink-size swing and heavy hum
+    wq = classify_window(800, 5.0, 0.0)                     # blink-size swing and heavy hum
     assert wq.level == BAD and "mains" in wq.reasons[0] and len(wq.reasons) == 2
 
 
