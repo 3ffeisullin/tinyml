@@ -64,6 +64,7 @@ def test_eyes_label():
     assert eyes_label("adc", "ok", "open") == "open"
     assert eyes_label("adc", "warn", "closed") == "closed"
     assert eyes_label("adc", "ok", "unsure") == "–"
+    assert eyes_label("adc", "ok", "calibrating", 0.0) == "calibrating…"
 
 
 def test_live_view_eyes_field_and_switch():
@@ -162,10 +163,143 @@ def test_band_checkboxes_hide_lines_and_refit():
         v.on(("win", float(t), [6.0, 4.0, 3.5, 3.0, 3.2, 2.5], 0.1, 80.0, 0.001, 0.0))
     v.redraw()
     assert all(ln.get_visible() for ln in v.pow_lines)        # all bands shown at start
-    assert v.ax_pow.get_ylim() == (2.5 - 0.3, 6.0 + 0.3)
+    assert v.ax_pow.get_ylim() == (2.5 - 0.3, 6.0 + 0.3 + 0.07 * 3.5)
     v.band_checks.set_active(dd.BANDS.index("delta"))         # untick delta (as a click does)
     assert not v.pow_lines[0].get_visible()
-    assert v.ax_pow.get_ylim() == (2.5 - 0.3, 4.0 + 0.3)      # range follows the shown bands
+    assert v.ax_pow.get_ylim() == (2.5 - 0.3, 4.0 + 0.3 + 0.07 * 1.5)   # range follows the shown bands
     v.redraw()
-    assert v.ax_pow.get_ylim() == (2.5 - 0.3, 4.0 + 0.3)
+    assert v.ax_pow.get_ylim() == (2.5 - 0.3, 4.0 + 0.3 + 0.07 * 1.5)
     plt.close(fig)
+
+
+def test_oura_snapshot_compare_on_fixture_nights():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+    from hub.oura_app.data import LocalStore
+
+    store = LocalStore(dd.DEMO_DIR)                           # sample nights, never data/
+    day = dd.best_oura_day(store)
+    assert day is not None
+    fig = dd.open_oura_snapshot(root=dd.DEMO_DIR, show=False)
+    texts = [t.get_text() for t in fig.texts] + [t.get_text() for ax in fig.axes for t in ax.texts]
+    assert "SAMPLE" in texts
+    assert any("EEG, sleep experts" in t and "43 min" in t for t in texts)          # 42.6 rounds to 43
+    assert any(t.startswith("41 min") and "our model" in t for t in texts)           # 42.6 - 1.6
+    assert any("not yet your headband" in t for t in texts)
+    plt.close(fig)
+
+
+def test_oura_buttons_on_live_and_replay():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    for make in (lambda f: dd.LiveView(f, "adc"), lambda f: dd.ReplayView(f)):
+        fig = plt.figure()
+        v = make(fig)
+        assert v.oura_button.label.get_text() == "Display OURA data"
+        plt.close(fig)
+
+
+def test_top_toggles_red_off_green_on_and_stages_toggle():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.colors as mc
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc", tone=dd.EyesTone(play=None))
+    red, green = mc.to_rgba(dd.TOGGLE_OFF), mc.to_rgba(dd.TOGGLE_ON)
+    assert v.stages_button.label.get_text() == "Sleep stages: on" and v.stages_button.ax.get_facecolor() == green
+    assert v.tone_button.label.get_text() == "♪ Tone: off" and v.tone_button.ax.get_facecolor() == red
+    h0 = v.ax_pow.get_position().height
+    v.stages_button._observers.process("clicked", None)       # what a mouse click does
+    assert not v.ax_hyp.get_visible() and v.stages_button.ax.get_facecolor() == red
+    assert v.stages_button.label.get_text() == "Sleep stages: off"
+    assert v.ax_pow.get_position().height > h0                 # the other graphs take the space
+    assert v.ax_eyes.get_position().bounds == v.ax_alpha.get_position().bounds
+    v.stages_button._observers.process("clicked", None)
+    assert v.ax_hyp.get_visible() and abs(v.ax_pow.get_position().height - h0) < 1e-9
+    v.tone_button._observers.process("clicked", None)
+    assert v.tone.enabled and v.tone_button.ax.get_facecolor() == green
+    plt.close(fig)
+
+
+def test_reset_eyes_level_button():
+    import math
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    def win(t, amp, ptp=80.0):
+        lp = math.log10(amp * amp * 128.0)
+        return ("win", float(t), [lp + 1.0, 3.5, lp, 3.2, 3.6, 2.9], 0.1, ptp, 0.001, 0.0)
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc", tone=dd.EyesTone(play=None))
+    assert v.reset_button.label.get_text() == "Reset eyes level"
+    for t in range(1, 41):
+        v.on(win(t, 6.0 * 1.14))                              # a level taken too high
+    v.redraw()
+    assert v.panel.vals["alpha"].get_text() == "6.0 µV  (1.0×)"
+    v.reset_button._observers.process("clicked", None)
+    assert v.eyes.baseline is None and v.alpha_ref.baseline is None and v.reset_times == [40.0]
+    v.redraw()
+    assert "Keep eyes open and still" in v.panel.note.get_text()
+    for t in range(41, 81):
+        v.on(win(t, 3.0 * 1.14))
+    v.redraw()
+    assert v.panel.vals["alpha"].get_text() == "3.0 µV  (1.0×)"   # new level from the calm stretch
+    plt.close(fig)
+
+    fig = plt.figure()
+    assert dd.LiveView(fig, "fake").reset_button is None        # test source: no eyes, no reset
+    plt.close(fig)
+
+
+def test_calibration_waits_for_calm_windows_message():
+    import math
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc", tone=dd.EyesTone(play=None))
+    for t in range(1, 60):                                   # every window blink-sized: no level yet
+        lp = math.log10(3.0 ** 2 * 128.0)
+        v.on(("win", float(t), [lp, 3.5, lp, 3.2, 3.6, 2.9], 0.1, 450.0, 0.001, 0.0))
+    v.redraw()
+    assert "Waiting for a calm signal: 0 of 15 clean windows" in v.panel.note.get_text().replace("\n", " ")
+    assert v.panel.vals["eyes"].get_text() == "calibrating…"
+    plt.close(fig)
+
+
+def test_guide_cues_calibration_then_close_open_and_writes_marks(tmp_path):
+    import demo_display as dd
+    from eegml.eyes import EyesTracker
+
+    said, marks = [], tmp_path / "run.log.marks"
+    g = dd.Guide(say=lambda text, state: said.append((text, state)), marks_path=marks)
+    tr = EyesTracker()
+    import math
+    lp = math.log10(3.0 ** 2 * 128.0)
+    t = 1
+    for _ in range(40):                                       # calm, eyes open: the level gets set
+        tr.add_window(t, lp, 80.0)
+        g.update(t, tr)
+        t += 1
+    assert said[0][0].startswith("Keep your eyes open and still")
+    assert said[-1] == ("Eyes-open level set. Close your eyes.", "closed")
+    assert "CLOSE your eyes" in g.instruction(t)
+    for _ in range(int(g.CLOSE_S)):
+        tr.add_window(t, lp, 80.0)
+        g.update(t, tr)
+        t += 1
+    assert said[-1] == ("Open your eyes.", "open")
+    assert [ln.split()[1] for ln in marks.read_text().splitlines()] == ["open", "closed", "open"]

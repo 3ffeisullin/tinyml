@@ -121,6 +121,8 @@ class EyesSpec:
     close_ratio: float = 1.8        # median / baseline at or above: eyes closed
     open_ratio: float = 1.2         # at or below: eyes open (between: keep the current state)
     hold_s: float = 3.0             # a new state must hold this long before the field changes
+    unsure_clean_frac: float = 0.5  # start check: fewer clean windows than this share while the eyes-open level was
+                                    # taken -> "level unsure" (12-09: 5 of 31 clean, level 4.6 uV vs 2.6 uV later)
 
 
 EYES = EyesSpec()

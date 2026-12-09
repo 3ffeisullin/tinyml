@@ -58,8 +58,8 @@ BANDS = ["delta", "theta", "alpha", "sigma", "beta", "gamma"]
 STAGES = ["W", "N1", "N2", "N3", "REM"]              # model output order (eegml.sleep_edf.STAGE_NAMES)
 STAGE_Y = {0: 4, 4: 3, 1: 2, 2: 1, 3: 0}              # hypnogram rows, top to bottom: W, REM, N1, N2, N3
 # Hypnogram rows named by what defines each stage in the EEG (AASM scoring), not only N1/N2/N3.
-STAGE_TICKS = ([4, 3, 2, 1, 0], ["Wake\nalpha, beta", "REM\nsawtooth waves", "N1 light sleep\ntheta",
-                                 "N2 sleep\nspindles, K-complexes", "N3 deep sleep\nslow waves (delta)"])
+STAGE_TICKS = ([4, 3, 2, 1, 0], ["Awake\nalpha, beta", "REM (dreaming)\nsawtooth waves", "Drowsy (N1)\ntheta",
+                                 "Light sleep (N2)\nspindles, K-complexes", "Deep sleep (N3)\nslow waves (delta)"])
 EPOCH_S = 30.0
 WARMUP = 10
 
@@ -116,7 +116,7 @@ def eyes_label(source: str, level: str, state: str, left_s: float = 0.0) -> str:
     if level in ("bad", "none") or state == "unsure":
         return "–"
     if state == "calibrating":
-        return f"calibrating {left_s:.0f} s"
+        return f"calibrating {left_s:.0f} s" if left_s >= 1 else "calibrating…"
     return state
 
 
@@ -172,6 +172,70 @@ class EyesTone:
             self.playing = want
             if self._play:
                 self._play(want)
+
+
+def speak(text, state="open"):
+    """Beep (high = close, low = open) and say `text` with Windows speech, without waiting. No-op elsewhere."""
+    if sys.platform != "win32":
+        return
+    import subprocess
+    hz = 880 if state == "closed" else 660
+    safe = text.replace("'", "")
+    subprocess.Popen(["powershell", "-NoProfile", "-Command",
+                      f"[console]::beep({hz},250); Add-Type -AssemblyName System.Speech; "
+                      f"$s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate=1; $s.Speak('{safe}')"],
+                     creationflags=0x08000000)
+
+
+class Guide:
+    """Spoken guidance on the live screen (Farid 12-09: 'I never saw any indications to change my eyes state').
+
+    While the eyes-open level is being taken: "keep your eyes open and still" (and, if no calm windows come,
+    "waiting for a calm signal"); once it is set: "close your eyes" / "open your eyes" every CLOSE_S / OPEN_S,
+    repeating. A level flagged unsure asks for Reset eyes level instead. Each cue is also written to a marks file
+    (`<wall time> <open|closed>`, the format scripts/eyes_tune.py scores) when one is given."""
+
+    CLOSE_S, OPEN_S, WAIT_S = 40.0, 40.0, 20.0
+
+    def __init__(self, say=speak, marks_path=None):
+        self.say, self.marks_path = say, marks_path
+        self.phase, self.since, self.calib_since, self.last_wait = None, None, None, None
+
+    def _cue(self, t, phase, text, state):
+        self.phase, self.since = phase, t
+        self.say(text, state)
+        if self.marks_path and state in ("open", "closed"):
+            with open(self.marks_path, "a", encoding="utf-8") as f:
+                f.write(f"{time.time():.3f} {state}\n")
+
+    def update(self, t, tracker):
+        if tracker.baseline is None:
+            if self.phase != "calib":
+                self._cue(t, "calib", "Keep your eyes open and still. Setting your eyes-open level.", "open")
+                self.calib_since = self.last_wait = t
+            elif (t - self.calib_since > tracker.s.settle_s + tracker.s.baseline_s + 5
+                  and t - self.last_wait >= self.WAIT_S):
+                self.last_wait = t
+                self.say("Waiting for a calm signal. Sit still. If this continues, press the electrodes.", "open")
+            return
+        if self.phase == "calib":
+            if tracker.level_unsure:
+                self._cue(t, "unsure", "Your eyes-open level is unsure. Sit still with your eyes open, "
+                                       "then press Reset eyes level.", "none")
+            else:
+                self._cue(t, "closed", "Eyes-open level set. Close your eyes.", "closed")
+        elif self.phase == "closed" and t - self.since >= self.CLOSE_S:
+            self._cue(t, "open", "Open your eyes.", "open")
+        elif self.phase == "open" and t - self.since >= self.OPEN_S:
+            self._cue(t, "closed", "Close your eyes.", "closed")
+
+    def instruction(self, t):
+        if self.phase in ("closed", "open"):
+            left = (self.CLOSE_S if self.phase == "closed" else self.OPEN_S) - (t - self.since)
+            return f"Guide: {'CLOSE' if self.phase == 'closed' else 'OPEN'} your eyes · {max(0, left):.0f} s"
+        if self.phase == "unsure":
+            return "Guide: sit still, eyes open, press Reset eyes level"
+        return "Guide: eyes open and still" if self.phase == "calib" else ""
 
 
 # ---------------------------------------------------------------- sources (background threads)
@@ -333,6 +397,7 @@ class ReplayView:
             ("model", "Model on the board", False)])
         self.panel.set("model", "int8 neural net, 6.3 KB")
         self.title = fig.text(0.07, 0.95, "XIAO sleep staging: replayed night", fontsize=16, color=INK)
+        self.oura_button = add_oura_button(fig, [0.82, 0.932, 0.16, 0.046])
         self.sub = fig.text(0.07, 0.915, "", fontsize=10, color=INK2)
         self.band_polys = []
         self.band_legend = False
@@ -439,7 +504,7 @@ class ReplayView:
 class LiveView:
     WINDOW_S = 120
 
-    def __init__(self, fig, source, eyes=True, tone=None):
+    def __init__(self, fig, source, eyes=True, tone=None, guide=None):
         gs = fig.add_gridspec(3, 3, width_ratios=[3.3, 0.42, 1], height_ratios=[1.2, 1, 0.9],
                               left=0.115, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.06)
         self.ax_pow = fig.add_subplot(gs[0, 0])
@@ -454,17 +519,18 @@ class LiveView:
         self.ax_pow.set_xlim(-self.WINDOW_S, 0)
         self.ax_alpha.set_ylim(0, 10)
         hypnogram_axes(self.ax_hyp, f"Stages from the board (first stage after {WARMUP} epochs = 5 min)")
+        self.hyp_note = None
         if source != "fake":
             # 12-09: awake on Fp1, eye movements and closed-eye drift gave stray N2/N3 (and REM) epochs.
-            self.ax_hyp.text(1.0, -0.36, "Awake on a forehead electrode: eye movements look like deep-sleep slow "
-                             "waves, so stray N2 / N3 epochs can appear.", transform=self.ax_hyp.transAxes,
+            self.hyp_note = self.ax_hyp.text(1.0, -0.36, "Awake on a forehead electrode: eye movements look like deep-sleep slow "
+                             "waves, so stray light (N2) or deep (N3) sleep epochs can appear.", transform=self.ax_hyp.transAxes,
                              ha="right", va="top", fontsize=9, color=INK2, style="italic")
         self.ax_hyp.set_xlabel("minutes since start", color=INK2, fontsize=9)
         self.ax_hyp.set_xlim(0, 30)
         self.pow_lines = [self.ax_pow.plot([], [], color=c, lw=2, label=b)[0] for b, c in zip(BANDS, BAND_COLOURS)]
         # One checkbox per band, right of the plot, in the band's colour (Farid 12-09): show bands on demand.
         from matplotlib.widgets import CheckButtons
-        cax = fig.add_subplot(gs[0, 1])
+        cax = self.ax_checks = fig.add_subplot(gs[0, 1])
         cax.set_facecolor(SURFACE)
         for side in cax.spines.values():
             side.set_visible(False)
@@ -498,13 +564,17 @@ class LiveView:
         self.sub = fig.text(0.07, 0.915, f"Source: {src}", fontsize=10, color=INK2)
         self.show_eyes = eyes
         self.tone = tone if tone is not None else EyesTone()
+        self.reset_button = None
+        self.reset_times = []                        # board seconds of each Reset eyes level click
+        self.guide = guide if (eyes and source != "fake") else None
+        if eyes and source != "fake":
+            self.reset_button = add_action(fig, [0.195, 0.932, 0.125, 0.046], "Reset eyes level", self.reset_eyes)
+        self.oura_button = add_oura_button(fig, [0.33, 0.932, 0.14, 0.046])
+        self.stages_on = True
+        self.stages_button = add_toggle(fig, [0.48, 0.932, 0.165, 0.046], "Sleep stages", True, self.toggle_stages)
         self.tone_button = None
         if eyes and source != "fake":
-            from matplotlib.widgets import Button
-            bax = fig.add_axes([0.655, 0.932, 0.15, 0.046])
-            self.tone_button = Button(bax, "♪  Tone: off", color=GRID, hovercolor="#d6d5d0")
-            self.tone_button.label.set_fontsize(11)
-            self.tone_button.on_clicked(lambda _e: self.toggle_tone())
+            self.tone_button = add_toggle(fig, [0.655, 0.932, 0.15, 0.046], "♪ Tone", False, self.tone.toggle)
         self.panel = TextPanel(fig.add_subplot(gs[:, 2]), [
             *([("eyes", "Eyes (alpha ≥ 1.8× closed, ≤ 1.2× open)", True)] if eyes else []),
             ("alpha", "Alpha now (5 s)", True), ("rate", "Sample rate", False),
@@ -543,6 +613,8 @@ class LiveView:
             wq = self.quality.add_window(ev[1], ev[4], ev[5], ev[6], now)
             self.win_bad.append(wq.level == "bad")
             self.alpha_ref.add_window(ev[1], ev[2][2], ev[4], bad=wq.level == "bad")
+            if self.guide is not None:
+                self.guide.update(ev[1], self.alpha_ref)
             if self.show_eyes and self.source != "fake":
                 level = self.quality.status(now)[0]
                 self.eyes.add_window(ev[1], ev[2][2], ev[4], bad=level == "bad", logp_delta=ev[2][0])
@@ -583,15 +655,47 @@ class LiveView:
             return
         v = np.array([[r[1][i] for i in shown] for r in self.win], dtype=float)
         if np.isfinite(v).any():
-            self.ax_pow.set_ylim(np.nanmin(v) - 0.3, np.nanmax(v) + 0.3)
+            lo, hi = np.nanmin(v), np.nanmax(v)
+            # a little more room at the top only (Farid 12-09: flat lines looked clamped); about 6 % less
+            # height for the data than the old +-0.3, so the lines keep almost all of their spread
+            self.ax_pow.set_ylim(lo - 0.3, hi + 0.3 + 0.07 * (hi - lo))
+
+    def reset_eyes(self):
+        """Top-row action: take a new eyes-open level (sit still, eyes open, ~35 s)."""
+        self.eyes.reset()
+        self.alpha_ref.reset()
+        self.tone.update(False)
+        self.reset_times.append(self.last_t)
+        print(f"eyes-open level reset at board t={self.last_t:.0f} s")
 
     def toggle_tone(self):
         on = self.tone.toggle()
         if self.tone_button is not None:
-            self.tone_button.label.set_text("♪  Tone: on (eyes closed)" if on else "♪  Tone: off")
-            self.tone_button.color = "#cfe8d6" if on else GRID
-            self.tone_button.ax.set_facecolor(self.tone_button.color)
+            style_toggle(self.tone_button, "♪ Tone", on)
         return on
+
+    def toggle_stages(self):
+        """Top-row toggle: hide the sleep-stage graph and let band power and alpha use its space (or back)."""
+        if not hasattr(self, "_pos"):
+            self._pos = {ax: ax.get_position() for ax in (self.ax_pow, self.ax_alpha, self.ax_hyp, self.ax_checks)}
+        self.stages_on = not self.stages_on
+        self.ax_hyp.set_visible(self.stages_on)
+        if self.hyp_note is not None:
+            self.hyp_note.set_visible(self.stages_on)
+        if self.stages_on:
+            for ax, pos in self._pos.items():
+                ax.set_position(pos)
+            self.ax_eyes.set_position(self._pos[self.ax_alpha])
+        else:
+            p, al, hy, ck = (self._pos[a] for a in (self.ax_pow, self.ax_alpha, self.ax_hyp, self.ax_checks))
+            gap = p.y0 - al.y1
+            avail = p.y1 - hy.y0 - gap
+            hp = avail * 1.2 / 2.2                          # same 1.2 : 1 share as the normal layout
+            self.ax_pow.set_position([p.x0, p.y1 - hp, p.width, hp])
+            self.ax_checks.set_position([ck.x0, p.y1 - hp, ck.width, hp])
+            for ax in (self.ax_alpha, self.ax_eyes):
+                ax.set_position([al.x0, hy.y0, al.width, avail - hp])
+        return self.stages_on
 
     def update_quality(self, now=None):
         level, msg = self.quality.status(time.time() if now is None else now)
@@ -654,14 +758,22 @@ class LiveView:
         cur = w[-1]
         now = smooth[-1]
         alpha_note = ""
+        if self.source != "fake" and base is None:
+            left = self.alpha_ref.calibration_left(self.last_t)
+            need = self.alpha_ref.s.baseline_min
+            got = len(self.alpha_ref.base_vals)
+            alpha_note = (f"Keep eyes open and still: the eyes-open alpha level is set in {left:.0f} s." if left >= 1 else
+                          f"Waiting for a calm signal: {got} of {need} clean windows (blinks / movement don't count). "
+                          "Sit still; if this doesn't move, press the electrodes or re-gel.")
+        elif self.source != "fake" and self.alpha_ref.level_unsure:
+            alpha_note = ("Eyes-open level unsure (mostly blinks / movement while it was taken): "
+                          "sit still, eyes open, then press Reset eyes level.")
         if self.source == "fake":
             self.panel.set("alpha", f"{now:.1f} µV (test signal)" if np.isfinite(now) else "–")
         elif not np.isfinite(now):
-            self.panel.set("alpha", "– (blink / movement)")
+            self.panel.set("alpha", "– (blink)")
         elif base is None:
-            left = self.alpha_ref.calibration_left(self.last_t)
             self.panel.set("alpha", f"{now:.1f} µV")
-            alpha_note = f"Keep eyes open: the eyes-open alpha level is set in {left:.0f} s."
         else:
             self.panel.set("alpha", f"{now:.1f} µV  ({now / base:.1f}×)")
         from eegml.quality import classify_window
@@ -679,7 +791,8 @@ class LiveView:
         else:
             left = max(0, WARMUP * EPOCH_S - self.last_t)
             warm = f"Warm-up: first stage in about {int(left // 60)}:{int(left % 60):02d} min"
-        self.panel.set_note("\n".join(s for s in (alpha_note, warm, self.parity) if s))
+        guide = self.guide.instruction(self.last_t) if self.guide is not None else ""
+        self.panel.set_note("\n".join(s for s in (guide, alpha_note, warm, self.parity) if s))
 
 
 # ---------------------------------------------------------------- main
@@ -693,6 +806,88 @@ DEMO_DIR = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "oura_de
 DEMO_SOURCE = "Sample nights: Sleep-EDF expert sleep stages, simulated heart rate, HRV and scores"
 OURA_ROWS = {"awake": 3, "REM": 2, "light": 1, "deep": 0}
 OURA_TICKS = ([3, 2, 1, 0], ["Awake", "REM", "Light", "Deep"])
+# "Display OURA data" snapshot (Farid 2026-12-09), marked SAMPLE: Oura deep sleep against EEG-scored deep sleep.
+# No overnight headband recording exists yet, so the EEG side is the Sleep-EDF reference (other people, all ages):
+# sleep experts' mean N3 (R&K S3 + S4) over the 153 Sleep Cassette nights = 42.6 min (median 39; computed 12-09
+# from the PhysioNet hypnograms), and our model + rule A2 on the same nights = experts + bias -1.6 min
+# (reports/deep_sleep_experiments.md, A2 as deployed, cross-validated).
+SLEEP_EDF_DEEP_MIN = 42.6
+SLEEP_EDF_NIGHTS = 153
+MODEL_DEEP_BIAS_MIN = -1.6
+
+
+def best_oura_day(store):
+    """The stored night with the highest Oura sleep score (the snapshot's default), or None."""
+    scores = {r.get("day"): r.get("score") or 0 for r in store.load("daily_sleep").values()}
+    days = {r.get("day") for r in store.sleep() if r.get("type") == "long_sleep" and r.get("sleep_phase_30_sec")}
+    days = [d for d in days if d in scores]
+    return max(days, key=lambda d: (scores[d], d), default=None)
+
+
+def open_oura_snapshot(day=None, root=None, show=True):
+    """Separate window: the Oura night plus the SAMPLE deep-sleep comparison. Returns the figure."""
+    import matplotlib.pyplot as plt
+    from hub.oura_app.config import DATA_DIR
+    from hub.oura_app.data import LocalStore, day_view
+    store = LocalStore(root or DATA_DIR / "live")
+    v = day_view(store, day or best_oura_day(store))
+    fig = plt.figure(figsize=(14, 7.8), facecolor=SURFACE)
+    try:
+        fig.canvas.manager.set_window_title("Oura data (SAMPLE comparison)")
+    except AttributeError:
+        pass
+    OuraView(fig, v, "Farid's ring, via the Oura API v2", compare=True)
+    if show:
+        fig.show()
+    return fig
+
+
+# Top-row on/off toggles (Farid 12-09): green = on, red = off, white bold label "<name>: on|off".
+TOGGLE_ON, TOGGLE_OFF = "#0ca30c", "#d03b3b"
+
+
+def style_toggle(button, name, on):
+    bg = TOGGLE_ON if on else TOGGLE_OFF
+    button.label.set_text(f"{name}: {'on' if on else 'off'}")
+    button.label.set_color("#ffffff")
+    button.label.set_fontweight("bold")
+    button.color = button.hovercolor = bg
+    button.ax.set_facecolor(bg)
+
+
+def add_toggle(fig, rect, name, on, callback):
+    """A top-row on/off toggle; `callback()` flips the state and returns the new one."""
+    from matplotlib.widgets import Button
+    b = Button(fig.add_axes(rect), "")
+    b.label.set_fontsize(11)
+    style_toggle(b, name, on)
+
+    def clicked(_e):
+        style_toggle(b, name, callback())
+        fig.canvas.draw_idle()
+    b.on_clicked(clicked)
+    return b
+
+
+def add_action(fig, rect, label, action):
+    """A grey top-row action button (not a toggle). Errors are printed, never raised into the screen."""
+    from matplotlib.widgets import Button
+    b = Button(fig.add_axes(rect), label, color=GRID, hovercolor="#d6d5d0")
+    b.label.set_fontsize(11)
+
+    def clicked(_e):
+        try:
+            action()
+        except Exception as exc:                     # never take the live screen down
+            print(f"{label} failed: {type(exc).__name__}: {exc}")
+        fig.canvas.draw_idle()
+    b.on_clicked(clicked)
+    return b
+
+
+def add_oura_button(fig, rect):
+    """'Display OURA data' button: opens the snapshot window. Keep the returned button referenced."""
+    return add_action(fig, rect, "Display OURA data", open_oura_snapshot)
 
 
 def _break_gaps(ts, ys):
@@ -716,16 +911,20 @@ class OuraView:
 
     finished = True
 
-    def __init__(self, fig, v, source):
+    def __init__(self, fig, v, source, compare=False):
         from datetime import timedelta, timezone
         import matplotlib.dates as mdates
         from hub.oura_app.report import day_lines
         self.fig = fig
         off = (v["night"] or {}).get("utc_offset", "+00:00")
         tz = timezone(timedelta(hours=int(off[:3]), minutes=int(off[0] + off[4:])))
-        gs = fig.add_gridspec(4, 3, width_ratios=[3.0, 1.05, 1.05], height_ratios=[1.15, 1, 1, 0.9],
+        gs = fig.add_gridspec(4, 3, width_ratios=[3.0, 1.05, 1.05],
+                              height_ratios=[1.1, 0.8, 0.8, 1.45] if compare else [1.15, 1, 1, 0.9],
                               left=0.06, right=0.99, top=0.85, bottom=0.07, hspace=0.8, wspace=0.12)
         fig.text(0.06, 0.955, f"Oura ring · night ending {v['day']}", color=INK, fontsize=16, weight="bold")
+        if compare:
+            fig.text(0.99, 0.955, "SAMPLE", ha="right", va="center", fontsize=18, weight="bold", color="#ffffff",
+                     bbox=dict(boxstyle="round,pad=0.4", facecolor="#d03b3b", lw=0))
         fig.text(0.06, 0.92, f"{source}. Context only: Oura stages sleep from heart rate, HRV, movement and "
                  "temperature, not EEG; light = N1 + N2.", color=INK2, fontsize=9.5)
         fmt = mdates.DateFormatter("%H:%M", tz=tz)
@@ -760,9 +959,12 @@ class OuraView:
 
         axd = fig.add_subplot(gs[3, 0])
         style_axes(axd, "min")
-        axd.set_title("Deep sleep per night (Oura)", loc="left", color=INK, fontsize=11)
         tr = v["trend"][-30:]
-        if tr:
+        if compare:
+            self._compare(axd, v, tr)
+        else:
+            axd.set_title("Deep sleep per night (Oura)", loc="left", color=INK, fontsize=11)
+        if tr and not compare:
             x = np.arange(len(tr))
             vals = [r["deep_min"] for r in tr]
             axd.bar(x, vals, width=0.6, color=[BOARD if r["day"] == v["day"] else "#9ec3ec" for r in tr])
@@ -790,6 +992,36 @@ class OuraView:
                 y -= 0.03 if sub else 0.038
             if not chunk:
                 axt.text(0, 1, "not pulled yet", color=MUTED, fontsize=9.5, va="top", transform=axt.transAxes)
+
+    @staticmethod
+    def _compare(ax, v, trend):
+        """SAMPLE: deep sleep per night, Oura (this night, Farid's average) vs EEG scoring (Sleep-EDF averages)."""
+        this = (v["summary"] or {}).get("deep_min")
+        mean = float(np.mean([r["deep_min"] for r in trend])) if trend else None
+        bars = [(f"Oura, this night ({v['day']})", this, BOARD),
+                (f"Oura, your average ({len(trend)} nights)", mean, "#9ec3ec"),
+                (f"EEG, sleep experts: Sleep-EDF average ({SLEEP_EDF_NIGHTS} nights)", SLEEP_EDF_DEEP_MIN, "#6a3fb5"),
+                ("EEG, our model + rule A2: same Sleep-EDF nights", SLEEP_EDF_DEEP_MIN + MODEL_DEEP_BIAS_MIN,
+                 "#a98ad8")]
+        bars = [b for b in bars if b[1] is not None]
+        x = np.arange(len(bars))
+        ax.barh(x, [b[1] for b in bars], height=0.6, color=[b[2] for b in bars])
+        ax.set_yticks([])
+        ax.invert_yaxis()
+        top = max(b[1] for b in bars)
+        for xi, b in zip(x, bars):
+            ax.text(b[1] + top * 0.015, xi, f"{b[1]:.0f} min   ·   {b[0]}", va="center", color=INK, fontsize=10)
+        ax.set_xlim(0, top * 2.3)
+        ax.grid(axis="y", visible=False)
+        ax.set_xlabel("deep sleep per night (min)", color=INK2, fontsize=9)
+        ax.set_ylabel("")
+        ratio = (SLEEP_EDF_DEEP_MIN / mean) if mean else None
+        ax.set_title("SAMPLE · deep sleep: Oura vs EEG scoring" + (f"  ·  EEG average {ratio:.1f}× Oura's" if ratio else ""),
+                     loc="left", color=INK, fontsize=11)
+        ax.figure.text(0.60, 0.09, textwrap.fill("SAMPLE comparison. EEG bars: Sleep-EDF reference (other people, "
+                       "all ages; experts' average and our model on the same nights), not yet your headband. An "
+                       "overnight headband recording is the next step.", 62),
+                       ha="left", va="bottom", fontsize=9.5, color=INK2, style="italic")
 
     @staticmethod
     def _series(ax, pts, title, unit, fmt):
@@ -830,11 +1062,16 @@ def main():
     l_.add_argument("--port", default="COM5")
     l_.add_argument("--seconds", type=float, default=0, help="stop after this long (0 = until the window closes)")
     l_.add_argument("--log", type=Path, help="also write every board line, with the laptop's time, to this file")
+    l_.add_argument("--guide", action="store_true",
+                    help="spoken guidance: keep still while the eyes-open level is set, then close / open your eyes "
+                         "every 40 s (cues also go to LOG.marks with --log)")
     l_.add_argument("--tone", action="store_true", help="start with the eyes-closed tone on (the button still switches it)")
     l_.add_argument("--no-eyes", action="store_true",
                     help="hide the Eyes: open / closed field and its tone button (emergency off)")
     o = sub.add_parser("oura", help="everything the Oura ring recorded for one night and day")
-    o.add_argument("--day", help="YYYY-MM-DD (default: latest stored night)")
+    o.add_argument("--day", help="YYYY-MM-DD (default: latest stored night; with --compare the best-scored night)")
+    o.add_argument("--compare", action="store_true",
+                   help="the 'Display OURA data' snapshot: SAMPLE deep-sleep comparison with Sleep-EDF EEG averages")
     src = o.add_mutually_exclusive_group()
     src.add_argument("--sandbox", action="store_true", help="Oura's sample data instead of the ring's")
     src.add_argument("--demo", action="store_true",
@@ -861,12 +1098,14 @@ def main():
         from hub.oura_app.config import DATA_DIR
         from hub.oura_app.data import LocalStore, day_view
         root = DEMO_DIR if a.demo else DATA_DIR / ("sandbox" if a.sandbox else "live")
-        v = day_view(LocalStore(root), a.day)
+        store = LocalStore(root)
+        v = day_view(store, a.day or (best_oura_day(store) if a.compare else None))
         if not v["day"]:
             sys.exit("No Oura nights stored: run `python -m hub.oura_app pull` first"
                      + (" (or scripts/make_oura_demo.py for --demo)." if a.demo else "."))
         OuraView(fig, v, DEMO_SOURCE if a.demo else
-                 "Oura sandbox (sample data)" if a.sandbox else "Farid's ring, via the Oura API v2")
+                 "Oura sandbox (sample data)" if a.sandbox else "Farid's ring, via the Oura API v2",
+                 compare=a.compare)
         if a.save:
             a.save.parent.mkdir(parents=True, exist_ok=True)
             fig.savefig(a.save, dpi=110, facecolor=SURFACE)
@@ -882,7 +1121,10 @@ def main():
             delay = 0.0
         th = threading.Thread(target=replay_source, args=(q, stop, a.subject, a.max_epochs, a.port, delay), daemon=True)
     else:
-        view = LiveView(fig, a.source, eyes=not a.no_eyes)
+        marks = Path(str(a.log) + ".marks") if (a.guide and a.log) else None
+        if marks and marks.exists():
+            marks.unlink()
+        view = LiveView(fig, a.source, eyes=not a.no_eyes, guide=Guide(marks_path=marks) if a.guide else None)
         if a.tone and view.tone_button is not None:
             view.toggle_tone()
         th = threading.Thread(target=live_source, args=(q, stop, a.port, a.source, a.log), daemon=True)
@@ -896,9 +1138,11 @@ def main():
         return (a.seconds > 0 and time.time() - t_start >= a.seconds) or not th.is_alive()
 
     def step(_frame=None):
+        n = 0
         for _ in range(5000):
             try:
                 view.on(q.get_nowait())
+                n += 1
             except queue.Empty:
                 break
         view.redraw()
@@ -909,7 +1153,7 @@ def main():
                 fig.savefig(a.save, dpi=110, facecolor=SURFACE)
                 print(f"saved {a.save}")
             state["saved"] = True
-        return []
+        return n
 
     if a.headless:
         while not state["saved"]:
@@ -917,8 +1161,19 @@ def main():
             step()
         th.join(timeout=5)
         return
-    from matplotlib.animation import FuncAnimation
-    anim = FuncAnimation(fig, step, interval=250, cache_frame_data=False)  # noqa: F841 (keep a reference)
+    # Redraw only when new data arrived (live: one window per second), or every 3 s so "no data" still shows.
+    # A full draw takes ~0.3 s; redrawing every 250 ms kept the GUI busy and made the window lag when dragged.
+    last = {"draw": 0.0}
+
+    def tick():
+        n = step()
+        if n or time.time() - last["draw"] >= 3.0:
+            fig.canvas.draw_idle()
+            last["draw"] = time.time()
+
+    timer = fig.canvas.new_timer(interval=1000 if a.mode == "live" else 500)
+    timer.add_callback(tick)
+    timer.start()
     def on_close(_e):
         if isinstance(view, LiveView):
             view.tone.update(False)                # never leave the tone looping after the window closes
