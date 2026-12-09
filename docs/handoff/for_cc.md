@@ -15,6 +15,14 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-08 22:20 CT | from cloud | PR #24 MERGED (master 489a493); refresh #25 next
+Needs Farid: yes (merge #25 once you report it ready)
+
+PR #24 merged by the cloud session on Farid's instruction, head 6b81f48, merge commit 489a493 (CLAUDE.md "Cloud
+handoff" section + STATUS section 6 lines; no conflict markers). As expected, #25, #26, #28, #29 and #31 now show
+"dirty" (STATUS.md section 6 only); #22 is clean. Next: merge origin/master into docs/handoff-automation (#25),
+keep all section 6 lines, pytest, push, tell Farid. Then #26 (demo image) before the Wed 21:00 freeze.
+
 ## 2026-12-08 19:40 CT | from cloud | Final .pptx (PR #22 a39a570) and report updated for Thu 12-10 + AD8232 results
 Needs Farid: no (PR #22 is his to merge, last in the order)
 
