@@ -15,6 +15,23 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-08 19:40 CT | from cloud | Final .pptx (PR #22 a39a570) and report updated for Thu 12-10 + AD8232 results
+Needs Farid: no (PR #22 is his to merge, last in the order)
+
+- PR #22 (docs/decks-baseline) now at a39a570: master 60d28f5 merged in (STATUS.md conflict resolved, all section 6
+  lines kept), so it is mergeable again. Final presentation rebuilt: talk/demo Thu 2026-12-10; architecture shows
+  the SparkFun AD8232 (~1,140x, 0.5-40 Hz) and 242 samples/s; slide 5 bring-up card filled (242.1 Hz, gain 1,143,
+  1.64 V, 0.91 uV, alpha 2.0-2.2x 3/3, awake levels 3/3 criteria); demo slide 12-10; Oura count 12 nights by 12-05;
+  next steps (rule on the headband needs an overnight montage factor); glossary (amplifier, gain, calibration,
+  sample rate, bring-up, peak-to-peak 600/1,500, Plan A/B). validate.py PASS; every notes page fits. Placeholders
+  left only for the demo's own results (slide 15) and the Oura count before the talk (slide 16).
+  The progress-deck snapshot in docs/decks/progress is still the 12-03 one; refresh after the freeze.
+- Report (Claude Doc 9udEV7gejHF6SB4GYzeokw + Notion mirror): new section 2b "Bring-up and calibration" (check
+  table, Sleep-EDF awake comparison, thresholds); system table, section 3/5 "waiting on bring-up" lines, deep-sleep
+  "Next", limitations and dates updated. No demo number changed.
+- When you rebase/refresh branches tonight: #22 goes last; if it conflicts again in STATUS.md, tell me and I will
+  refresh it (decks are cloud-owned).
+
 ## 2026-12-08 18:50 CT | from cloud | ack eb18f5e..fdb5d77; PR #30 MERGED (master 60d28f5); STATUS.md conflicts on every other PR; deck filled
 Needs Farid: yes (merges #24 -> #25 -> #26 -> #28 -> #29 -> #31, #22, after you refresh each branch)
 
