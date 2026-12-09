@@ -56,7 +56,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 BANDS = ["delta", "theta", "alpha", "sigma", "beta", "gamma"]
 STAGES = ["W", "N1", "N2", "N3", "REM"]              # model output order (eegml.sleep_edf.STAGE_NAMES)
 STAGE_Y = {0: 4, 4: 3, 1: 2, 2: 1, 3: 0}              # hypnogram rows, top to bottom: W, REM, N1, N2, N3
-STAGE_TICKS = ([4, 3, 2, 1, 0], ["Wake", "REM", "N1", "N2", "N3"])
+# Hypnogram rows named by what defines each stage in the EEG (AASM scoring), not only N1/N2/N3.
+STAGE_TICKS = ([4, 3, 2, 1, 0], ["Wake\nalpha, beta", "REM\nsawtooth waves", "N1 light sleep\ntheta",
+                                 "N2 sleep\nspindles, K-complexes", "N3 deep sleep\nslow waves (delta)"])
 EPOCH_S = 30.0
 WARMUP = 10
 
@@ -211,6 +213,7 @@ def style_axes(ax, ylabel=""):
 def hypnogram_axes(ax, title):
     style_axes(ax)
     ax.set_yticks(*STAGE_TICKS)
+    ax.tick_params(axis="y", labelsize=8)
     ax.set_ylim(-0.5, 4.5)
     ax.set_title(title, loc="left", color=INK, fontsize=11)
 
@@ -239,7 +242,7 @@ class TextPanel:
 class ReplayView:
     def __init__(self, fig):
         gs = fig.add_gridspec(3, 2, width_ratios=[3.3, 1], height_ratios=[1, 1, 1.15],
-                              left=0.07, right=0.98, top=0.84, bottom=0.12, hspace=0.5, wspace=0.1)
+                              left=0.115, right=0.98, top=0.84, bottom=0.12, hspace=0.5, wspace=0.1)
         self.fig = fig
         self.ax_exp = fig.add_subplot(gs[0, 0])
         self.ax_brd = fig.add_subplot(gs[1, 0], sharex=self.ax_exp)
@@ -372,7 +375,7 @@ class LiveView:
 
     def __init__(self, fig, source, eyes=False):
         gs = fig.add_gridspec(3, 2, width_ratios=[3.3, 1], height_ratios=[1.2, 1, 0.9],
-                              left=0.07, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.1)
+                              left=0.115, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.1)
         self.ax_pow = fig.add_subplot(gs[0, 0])
         self.ax_alpha = fig.add_subplot(gs[1, 0], sharex=self.ax_pow)
         self.ax_hyp = fig.add_subplot(gs[2, 0])
