@@ -99,6 +99,33 @@ class QualitySpec:
 QUALITY = QualitySpec()
 
 
+# Live "Eyes: open / closed" field on the demo screen (laptop-side only; Farid 2026-12-09). Measure: alpha
+# amplitude sqrt(10^logp_alpha / 128) against an eyes-open baseline taken from the session's own first
+# windows, so the front-end gain cancels; it is the same quantity as the screen's alpha line. Blue electrode
+# on Fp1 (on Fp2 the eyes-closed rise was 1.2-1.6x; on Fp1 2.3-3.1x). Tuned with scripts/eyes_tune.py on the
+# four Fp1 recordings (12-08 capture, three 12-09 cued runs): 75-92 % of seconds right, at most 1 false flip
+# per ~7 min run, flips about 15 s after a switch (worst ~33 s). Alpha x delta (use_delta) helped on Fp2 and
+# in one Fp1 run (closed-eye drift raised delta 3-4x) but not in the next two (delta ~1x): off. Relative
+# alpha is not used. Windows with blink-sized peak-to-peak are skipped: a blink inflates the alpha band.
+# For this headband (Fp1 - mastoid, AD8232), one person; settings chosen on the runs they are scored on.
+@dataclass(frozen=True)
+class EyesSpec:
+    settle_s: float = 5.0           # skip the first windows (filter start-up transient)
+    baseline_s: float = 30.0        # eyes-open baseline: valid windows in the next 30 s...
+    baseline_min: int = 15          # ...at least this many, else keep collecting
+    use_delta: bool = False         # measure alpha x delta instead of alpha (helped on Fp2 only)
+    blink_ptp_uv: float = 250.0     # board units, like QualitySpec: above = blink or movement, window skipped
+    blink_guard_s: float = 0.0      # ...and the windows ending this long after it (0: the median absorbs them)
+    smooth_n: int = 5               # decide on the median of the last 5 valid windows...
+    smooth_max_age_s: float = 10.0  # ...that are at most this old (else unsure, shown as "-")
+    close_ratio: float = 1.8        # median / baseline at or above: eyes closed
+    open_ratio: float = 1.2         # at or below: eyes open (between: keep the current state)
+    hold_s: float = 3.0             # a new state must hold this long before the field changes
+
+
+EYES = EyesSpec()
+
+
 # REQ-FEAT-12 (partial), deep-sleep rule A2 (Stage 2, approved by Farid 2026-12-03; experiments in
 # reports/deep_sleep_experiments.md, Sleep-EDF Fpz-Cz only). Slow waves: the device-filtered signal (kept
 # as float32, as on the board) is low-passed below SW_LP_HZ; a wave runs from one downward zero crossing

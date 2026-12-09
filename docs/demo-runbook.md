@@ -114,11 +114,21 @@ calibrated slow-wave features are the next step (REQ-FEAT-12).
 
 Close the replay window first (same COM port).
 
-**Plan A** (headband on, battery/isolator per Safety):
+**Plan A** (headband on, battery/isolator per Safety). Electrodes: **blue (LA) on Fp1** (above the *left*
+eyebrow), black (RA) right mastoid, red (RL) left mastoid. On Fp2 (blue above the right eyebrow) the
+eyes-closed alpha rise was about half (12-09: 1.2-1.6x vs 2.3-3.1x on Fp1).
 ```
-demo_display.py live --source adc --port COM5
+demo_display.py live --source adc --port COM5 --save data\demo_live.png
 ```
-- Eyes open 20 s, then eyes closed 20 s: **relative alpha rises with eyes closed** (the classic EEG demo).
+- **First ~35 s: eyes open**, fixed point, blink normally: the eyes-open alpha level is set (countdown in the
+  panel), then the dashed line appears.
+- **Eyes closed 30-60 s:** the green alpha line (µV, 5 s smoothing) rises above the dashed line, typically
+  2-3x ("Alpha now ... (2.5×)"); the purple **Eyes** trace and the panel's **Eyes** field switch to *closed*
+  about 15 s after closing (worst ~30 s) and back to *open* about 15 s after opening. "–" = movement / talking
+  / bad signal (no decision). Narrate the line first; the field is the slower, automatic read-out of it.
+- **♪ Tone button** (top): a soft tone while the field shows closed; off at start, stays as set. Optional:
+  on 12-09 the closed-eye alpha was weaker in the run with the tone (listening keeps attention up).
+- `--no-eyes` hides the field, trace and button (emergency off).
 - Blink or move: the peak-to-peak jumps and the banner turns **⚠ Check signal** with the reason; lift an
   electrode: **✕ Bad signal** within ~3 s. That's the signal-quality check the staging relies on.
 - Stages start after a 5-minute warm-up (10 epochs for the running standardisation); start this view early
@@ -172,7 +182,8 @@ macro F1 0.707. Next: overnight recordings next to the ring (phase D), deep-slee
 | Replay window freezes or stops mid-night | Close it; rerun. Fallback: `replay --port none` plays the PC reference (same display, says so; starts in ~11 s) |
 | Live view: "✕ No data from the board" | USB cable/isolator; close and restart the view; still nothing: unplug/replug the XIAO |
 | Plan A: banner stays ✕ / mains hum high | Re-gel, press electrodes, shorten leads, move away from power cables; if it won't settle, switch to Plan B (`--source fake`) and say why |
-| Plan A: no alpha rise | Common on the first try: longer eyes-closed (30 s), relax; or move on, the quality banner is the point |
+| Plan A: no alpha rise | Check blue is on **Fp1** (left); longer eyes-closed (60 s), relax, no talking; or move on, the quality banner is the point |
+| Plan A: Eyes field wrong or stuck | Point at the green line instead (the field lags ~15 s); restart the view for a new eyes-open level; `--no-eyes` if it distracts |
 | Oura: no new night | Ring didn't sync: open the Oura app and `hub.oura_app pull`; or show `--demo` |
 | Oura: "not signed in" / AuthError | Don't log in live on the projector (browser sign-in). Show `--demo` |
 | Window too big for the projector | Windows display scaling 100 %, or maximise the window (it re-flows) |

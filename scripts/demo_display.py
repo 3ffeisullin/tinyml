@@ -15,7 +15,11 @@ Three views:
           the ADS1115 once it's wired (docs/bringup.md). A signal-quality banner (eegml/quality.py)
           says when the signal is bad and why (electrode off, mains hum, movement, flat line,
           no data); bad stretches are tinted red, and epochs staged mostly from bad signal
-          are hatched in the hypnogram.
+          are hatched in the hypnogram. The alpha plot shows alpha amplitude in µV (5 s smoothing,
+          blinks marked and left out) against a dashed eyes-open level from the first ~35 s (keep
+          eyes open then); the panel shows it and the ratio. The "Eyes: open / closed" field
+          (eegml/eyes.py, the same alpha vs the same eyes-open start; Fp1 electrode) is always shown;
+          the "Tone" button plays a soft tone while it shows closed. --no-eyes hides both.
 
   oura    Everything the Oura ring recorded for one night and day (task 5): Oura's 30 s
           hypnogram, heart rate and HRV through the night, deep sleep per night, and every
@@ -53,7 +57,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 BANDS = ["delta", "theta", "alpha", "sigma", "beta", "gamma"]
 STAGES = ["W", "N1", "N2", "N3", "REM"]              # model output order (eegml.sleep_edf.STAGE_NAMES)
 STAGE_Y = {0: 4, 4: 3, 1: 2, 2: 1, 3: 0}              # hypnogram rows, top to bottom: W, REM, N1, N2, N3
-STAGE_TICKS = ([4, 3, 2, 1, 0], ["Wake", "REM", "N1", "N2", "N3"])
+# Hypnogram rows named by what defines each stage in the EEG (AASM scoring), not only N1/N2/N3.
+STAGE_TICKS = ([4, 3, 2, 1, 0], ["Wake\nalpha, beta", "REM\nsawtooth waves", "N1 light sleep\ntheta",
+                                 "N2 sleep\nspindles, K-complexes", "N3 deep sleep\nslow waves (delta)"])
 EPOCH_S = 30.0
 WARMUP = 10
 
@@ -62,6 +68,12 @@ SURFACE, INK, INK2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#
 BAND_COLOURS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"]
 BOARD, EXPERTS = "#2a78d6", "#9a9994"
 ALPHA_COLOUR = BAND_COLOURS[2]
+# Alpha amplitude on the live screen, in uV at the electrode: board amplitude sqrt(10^logp_alpha / 128) (board
+# uses the placeholder PILL_GAIN 1000) divided by the alpha-band factor from the 12-08 AD8232 sweep
+# (docs/bringup.md: G ~1,140 in the alpha band). Smoothed as the median of the clean windows in the last 5 s.
+ALPHA_UV_FACTOR = 1.14
+EYES_COLOUR = "#6a3fb5"
+ALPHA_SMOOTH_S = 5
 # Status palette (dataviz reference; reserved for state, always paired with an icon and a word).
 STATUS_STYLE = {"ok": ("✓", "Signal OK", "#0ca30c", "#ffffff"),
                 "warn": ("⚠", "Check signal", "#fab219", "#0b0b0b"),
@@ -95,6 +107,71 @@ def parse(line: str):
     if tag == "ADC":
         return ("msg", line)
     return None
+
+
+def eyes_label(source: str, level: str, state: str, left_s: float = 0.0) -> str:
+    """Text of the live screen's Eyes field: the board's test source has no eyes; bad signal shows '–'."""
+    if source == "fake":
+        return "n/a (test source)"
+    if level in ("bad", "none") or state == "unsure":
+        return "–"
+    if state == "calibrating":
+        return f"calibrating {left_s:.0f} s"
+    return state
+
+
+class EyesTone:
+    """Soft continuous tone while the Eyes field shows "closed" (Farid 2026-12-09), switched by a button.
+
+    Windows only (winsound): a 1 s, 440 Hz sine WAV (whole cycles, so the loop has no click) looped
+    asynchronously. Elsewhere, or with play=None, it only keeps its state (tests)."""
+
+    HZ, SECONDS, LEVEL = 440, 1.0, 0.18
+
+    def __init__(self, play="auto"):
+        self.enabled = False
+        self.playing = False
+        if play == "auto":
+            play = self._winsound_player()
+        self._play = play
+
+    @classmethod
+    def _winsound_player(cls):
+        try:
+            import tempfile
+            import wave
+            import winsound
+        except ImportError:
+            return None
+        n = int(44100 * cls.SECONDS)
+        x = (cls.LEVEL * 32767 * np.sin(2 * np.pi * cls.HZ * np.arange(n) / 44100)).astype("<i2")
+        path = Path(tempfile.gettempdir()) / "xiao_eyes_tone.wav"
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(44100)
+            w.writeframes(x.tobytes())
+
+        def play(on):
+            if on:
+                winsound.PlaySound(str(path), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
+            else:
+                winsound.PlaySound(None, 0)
+        return play
+
+    def toggle(self):
+        self.enabled = not self.enabled
+        if not self.enabled:
+            self.update(False)
+        return self.enabled
+
+    def update(self, closed: bool):
+        """Call on every redraw with whether the Eyes field currently shows "closed"."""
+        want = self.enabled and closed
+        if want != self.playing:
+            self.playing = want
+            if self._play:
+                self._play(want)
 
 
 # ---------------------------------------------------------------- sources (background threads)
@@ -146,7 +223,8 @@ def replay_source(q: queue.Queue, stop: threading.Event, subject: int, max_epoch
 LIVE_COMMANDS = {"fake": "LIVE FAKE", "adc": "LIVE ADC", "adc-se": "LIVE ADC SE"}
 
 
-def live_source(q: queue.Queue, stop: threading.Event, port: str, source: str):
+def live_source(q: queue.Queue, stop: threading.Event, port: str, source: str, log=None):
+    logf = None
     try:
         import serial
         with serial.Serial(port, 115200, timeout=0.5) as p:
@@ -165,14 +243,23 @@ def live_source(q: queue.Queue, stop: threading.Event, port: str, source: str):
                     break
             p.write((LIVE_COMMANDS[source] + "\n").encode())
             q.put(("started", time.time()))
+            if log:                                  # every board line with the laptop's time (git-ignored data/)
+                log.parent.mkdir(parents=True, exist_ok=True)
+                logf = open(log, "w", encoding="utf-8")
             while not stop.is_set():
                 line = p.readline().decode(errors="replace").strip()
+                if logf and line:
+                    logf.write(f"{time.time():.3f} {line}\n")
+                    logf.flush()
                 ev = parse(line) if line else None
                 if ev:
                     q.put(ev)
             p.write(b"STOP\n")
     except Exception as exc:
         q.put(("error", f"{type(exc).__name__}: {exc}"))
+    finally:
+        if logf:
+            logf.close()
 
 
 # ---------------------------------------------------------------- views
@@ -192,6 +279,7 @@ def style_axes(ax, ylabel=""):
 def hypnogram_axes(ax, title):
     style_axes(ax)
     ax.set_yticks(*STAGE_TICKS)
+    ax.tick_params(axis="y", labelsize=8)
     ax.set_ylim(-0.5, 4.5)
     ax.set_title(title, loc="left", color=INK, fontsize=11)
 
@@ -220,7 +308,7 @@ class TextPanel:
 class ReplayView:
     def __init__(self, fig):
         gs = fig.add_gridspec(3, 2, width_ratios=[3.3, 1], height_ratios=[1, 1, 1.15],
-                              left=0.07, right=0.98, top=0.84, bottom=0.12, hspace=0.5, wspace=0.1)
+                              left=0.115, right=0.98, top=0.84, bottom=0.12, hspace=0.5, wspace=0.1)
         self.fig = fig
         self.ax_exp = fig.add_subplot(gs[0, 0])
         self.ax_brd = fig.add_subplot(gs[1, 0], sharex=self.ax_exp)
@@ -351,46 +439,97 @@ class ReplayView:
 class LiveView:
     WINDOW_S = 120
 
-    def __init__(self, fig, source):
-        gs = fig.add_gridspec(3, 2, width_ratios=[3.3, 1], height_ratios=[1.2, 1, 0.9],
-                              left=0.07, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.1)
+    def __init__(self, fig, source, eyes=True, tone=None):
+        gs = fig.add_gridspec(3, 3, width_ratios=[3.3, 0.42, 1], height_ratios=[1.2, 1, 0.9],
+                              left=0.115, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.06)
         self.ax_pow = fig.add_subplot(gs[0, 0])
         self.ax_alpha = fig.add_subplot(gs[1, 0], sharex=self.ax_pow)
         self.ax_hyp = fig.add_subplot(gs[2, 0])
         style_axes(self.ax_pow, "log10 power (µV²)")
         self.ax_pow.set_title("Band power, each 1 s window (last 2 minutes)", loc="left", color=INK, fontsize=11)
-        style_axes(self.ax_alpha, "fraction of power")
-        self.ax_alpha.set_title("Relative alpha (8.5–11.5 Hz): rises with eyes closed", loc="left",
-                                color=INK, fontsize=11)
+        style_axes(self.ax_alpha, "alpha amplitude (µV)")
+        self.ax_alpha.set_title("Alpha (8.5–11.5 Hz), 5 s smoothing   ·   dashed = eyes-open level   ·   purple = Eyes field",
+                                loc="left", color=INK, fontsize=11)
         self.ax_alpha.set_xlabel("seconds (0 = now)", color=INK2, fontsize=9)
         self.ax_pow.set_xlim(-self.WINDOW_S, 0)
-        self.ax_alpha.set_ylim(0, 1)
+        self.ax_alpha.set_ylim(0, 10)
         hypnogram_axes(self.ax_hyp, f"Stages from the board (first stage after {WARMUP} epochs = 5 min)")
+        if source != "fake":
+            # 12-09: awake on Fp1, eye movements and closed-eye drift gave stray N2/N3 (and REM) epochs.
+            self.ax_hyp.text(1.0, -0.36, "Awake on a forehead electrode: eye movements look like deep-sleep slow "
+                             "waves, so stray N2 / N3 epochs can appear.", transform=self.ax_hyp.transAxes,
+                             ha="right", va="top", fontsize=9, color=INK2, style="italic")
         self.ax_hyp.set_xlabel("minutes since start", color=INK2, fontsize=9)
         self.ax_hyp.set_xlim(0, 30)
         self.pow_lines = [self.ax_pow.plot([], [], color=c, lw=2, label=b)[0] for b, c in zip(BANDS, BAND_COLOURS)]
-        self.ax_pow.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=6, fontsize=9, frameon=False,
-                           labelcolor=INK2, handlelength=1.2, columnspacing=1.0)
-        self.alpha_line, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=2)
+        # One checkbox per band, right of the plot, in the band's colour (Farid 12-09): show bands on demand.
+        from matplotlib.widgets import CheckButtons
+        cax = fig.add_subplot(gs[0, 1])
+        cax.set_facecolor(SURFACE)
+        for side in cax.spines.values():
+            side.set_visible(False)
+        cax.set_title("Show", loc="left", color=INK2, fontsize=10)
+        self.band_checks = CheckButtons(cax, BANDS, [True] * len(BANDS),
+                                        label_props={"color": BAND_COLOURS, "fontsize": [10.5] * len(BANDS)},
+                                        frame_props={"edgecolor": BAND_COLOURS, "facecolor": SURFACE},
+                                        check_props={"facecolor": BAND_COLOURS})
+        self.band_checks.on_clicked(self.toggle_band)
+        self.alpha_raw, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=0.8, alpha=0.3)
+        self.alpha_line, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=2.5)
+        self.alpha_base = self.ax_alpha.axhline(np.nan, color=INK2, lw=1.3, ls="--")
+        # Two-state Eyes trace (no sound): a step line on its own scale, high = closed, low = open,
+        # gaps while calibrating or unsure.
+        self.ax_eyes = self.ax_alpha.twinx()
+        self.ax_eyes.set_ylim(-0.6, 4.2)
+        self.ax_eyes.set_yticks([0, 1], ["open", "closed"])
+        self.ax_eyes.tick_params(axis="y", colors=EYES_COLOUR, labelsize=12, length=0)
+        for lab in self.ax_eyes.get_yticklabels():
+            lab.set_fontweight("bold")
+        for side in ("top", "right", "left", "bottom"):
+            self.ax_eyes.spines[side].set_visible(False)
+        self.eyes_line, = self.ax_eyes.plot([], [], color=EYES_COLOUR, lw=2.2, drawstyle="steps-post")
+        self.ax_eyes.set_visible(eyes and source != "fake")
+        self.blink_marks, = self.ax_alpha.plot([], [], ls="", marker="|", ms=7, color=MUTED,
+                                               transform=self.ax_alpha.get_xaxis_transform())
         self.hyp_line, = self.ax_hyp.plot([], [], color=BOARD, lw=2, drawstyle="steps-post")
         src = {"fake": "fake ADC (250 Hz timer replaying a test signal; no sensor)",
                "adc": "ADS1115, differential A0–A1", "adc-se": "ADS1115, single-ended A0"}[source]
         fig.text(0.07, 0.95, "XIAO live EEG", fontsize=16, color=INK)
         self.sub = fig.text(0.07, 0.915, f"Source: {src}", fontsize=10, color=INK2)
-        self.panel = TextPanel(fig.add_subplot(gs[:, 1]), [
-            ("alpha", "Relative alpha now", True), ("rate", "Sample rate", False),
+        self.show_eyes = eyes
+        self.tone = tone if tone is not None else EyesTone()
+        self.tone_button = None
+        if eyes and source != "fake":
+            from matplotlib.widgets import Button
+            bax = fig.add_axes([0.655, 0.932, 0.15, 0.046])
+            self.tone_button = Button(bax, "♪  Tone: off", color=GRID, hovercolor="#d6d5d0")
+            self.tone_button.label.set_fontsize(11)
+            self.tone_button.on_clicked(lambda _e: self.toggle_tone())
+        self.panel = TextPanel(fig.add_subplot(gs[:, 2]), [
+            *([("eyes", "Eyes (alpha ≥ 1.8× closed, ≤ 1.2× open)", True)] if eyes else []),
+            ("alpha", "Alpha now (5 s)", True), ("rate", "Sample rate", False),
             ("errors", "Missed samples / I2C errors / overflows", False), ("ptp", "Peak-to-peak (1 s)", False),
             ("line", "Mains (60 Hz) ratio", False), ("clip", "Clipped samples", False)])
+        if eyes:                                     # Farid 12-09: open / closed in bold, larger
+            self.panel.vals["eyes"].set_fontweight("bold")
+            self.panel.vals["eyes"].set_fontsize(24)
+            self.panel.vals["eyes"].set_color(EYES_COLOUR)
         self.parity = ""
         self.source = source
+        from eegml.eyes import EyesTracker
         from eegml.quality import QualityTracker
         self.quality = QualityTracker()
+        self.eyes = EyesTracker()
+        import dataclasses
+        from eegml import config as _cfg
+        self.alpha_ref = EyesTracker(dataclasses.replace(_cfg.EYES, use_delta=False))   # eyes-open alpha level
         self.banner = fig.text(0.98, 0.955, "", ha="right", va="center", fontsize=15, weight="bold",
                                bbox=dict(boxstyle="round,pad=0.45", lw=0))
         self.reason = fig.text(0.98, 0.905, "", ha="right", va="center", fontsize=10.5, color=INK)
         self._shades = []
         self.win_bad = deque(maxlen=self.WINDOW_S * 2)
         self.win = deque(maxlen=self.WINDOW_S * 2)
+        self.eyes_hist = deque(maxlen=self.WINDOW_S * 2)   # reported Eyes value per window (trace)
         self.stages = {}
         self.started = None
         self.last_t = 0.0
@@ -400,8 +539,16 @@ class LiveView:
         if kind == "win":
             self.win.append(ev[1:])
             self.last_t = ev[1]
-            wq = self.quality.add_window(ev[1], ev[4], ev[5], ev[6], time.time())
+            now = time.time()
+            wq = self.quality.add_window(ev[1], ev[4], ev[5], ev[6], now)
             self.win_bad.append(wq.level == "bad")
+            self.alpha_ref.add_window(ev[1], ev[2][2], ev[4], bad=wq.level == "bad")
+            if self.show_eyes and self.source != "fake":
+                level = self.quality.status(now)[0]
+                self.eyes.add_window(ev[1], ev[2][2], ev[4], bad=level == "bad", logp_delta=ev[2][0])
+                self.eyes_hist.append(eyes_label(self.source, level, self.eyes.state))
+            else:
+                self.eyes_hist.append("–")
         elif kind == "out":
             self.stages[ev[1]] = ev[2]
         elif kind == "stat":
@@ -423,8 +570,35 @@ class LiveView:
             self.sub.set_text("Error: " + ev[1])
             self.sub.set_color("#e34948")
 
+    def toggle_band(self, label):
+        """Checkbox callback: show or hide one band's line; the y range follows the shown bands."""
+        ln = self.pow_lines[BANDS.index(label)]
+        ln.set_visible(not ln.get_visible())
+        self._fit_pow()
+        self.ax_pow.figure.canvas.draw_idle()
+
+    def _fit_pow(self):
+        shown = [i for i, ln in enumerate(self.pow_lines) if ln.get_visible()]
+        if not self.win or not shown:
+            return
+        v = np.array([[r[1][i] for i in shown] for r in self.win], dtype=float)
+        if np.isfinite(v).any():
+            self.ax_pow.set_ylim(np.nanmin(v) - 0.3, np.nanmax(v) + 0.3)
+
+    def toggle_tone(self):
+        on = self.tone.toggle()
+        if self.tone_button is not None:
+            self.tone_button.label.set_text("♪  Tone: on (eyes closed)" if on else "♪  Tone: off")
+            self.tone_button.color = "#cfe8d6" if on else GRID
+            self.tone_button.ax.set_facecolor(self.tone_button.color)
+        return on
+
     def update_quality(self, now=None):
         level, msg = self.quality.status(time.time() if now is None else now)
+        if self.show_eyes:
+            label = eyes_label(self.source, level, self.eyes.state, self.eyes.calibration_left(self.last_t))
+            self.panel.set("eyes", label)
+            self.tone.update(label == "closed")
         icon, word, bg, fg = STATUS_STYLE[level]
         self.banner.set_text(f"{icon}  {word}")
         self.banner.set_color(fg)
@@ -459,11 +633,37 @@ class LiveView:
         t = w[:, 0] - self.last_t
         for i, ln in enumerate(self.pow_lines):
             ln.set_data(t, w[:, 1 + i])
-        lo, hi = np.nanmin(w[:, 1:7]), np.nanmax(w[:, 1:7])
-        self.ax_pow.set_ylim(lo - 0.3, hi + 0.3)
-        self.alpha_line.set_data(t, w[:, 7])
+        self._fit_pow()
+        amp = np.sqrt(10.0 ** w[:, 3] / 128.0) / ALPHA_UV_FACTOR
+        clean = (w[:, 8] <= self.alpha_ref.s.blink_ptp_uv) & ~np.array(self.win_bad, dtype=bool)
+        smooth = np.full(len(w), np.nan)
+        for i in range(len(w)):
+            k = clean & (w[:, 0] > w[i, 0] - ALPHA_SMOOTH_S) & (w[:, 0] <= w[i, 0])
+            if k.sum() >= 2:
+                smooth[i] = np.median(amp[k])
+        self.alpha_raw.set_data(t, np.where(clean, amp, np.nan))
+        self.alpha_line.set_data(t, smooth)
+        self.blink_marks.set_data(t[~clean], np.full((~clean).sum(), 0.97))
+        if self.ax_eyes.get_visible() and len(self.eyes_hist) == len(t):
+            ey = np.array([{"open": 0.0, "closed": 1.0}.get(x, np.nan) for x in self.eyes_hist])
+            self.eyes_line.set_data(t, ey)
+        base = None if self.alpha_ref.baseline is None else self.alpha_ref.baseline / ALPHA_UV_FACTOR
+        self.alpha_base.set_ydata([np.nan if base is None else base] * 2)
+        top = np.nanmax(np.r_[smooth, base or 0, 1.0])
+        self.ax_alpha.set_ylim(0, max(6.0, 1.25 * top))
         cur = w[-1]
-        self.panel.set("alpha", f"{cur[7]:.2f}")
+        now = smooth[-1]
+        alpha_note = ""
+        if self.source == "fake":
+            self.panel.set("alpha", f"{now:.1f} µV (test signal)" if np.isfinite(now) else "–")
+        elif not np.isfinite(now):
+            self.panel.set("alpha", "– (blink / movement)")
+        elif base is None:
+            left = self.alpha_ref.calibration_left(self.last_t)
+            self.panel.set("alpha", f"{now:.1f} µV")
+            alpha_note = f"Keep eyes open: the eyes-open alpha level is set in {left:.0f} s."
+        else:
+            self.panel.set("alpha", f"{now:.1f} µV  ({now / base:.1f}×)")
         from eegml.quality import classify_window
         mark = {"ok": "", "warn": "  ⚠", "bad": "  ✕"}       # icon beside the value; text stays ink
         self.panel.set("ptp", f"{cur[8]:.0f} µV" + mark[classify_window(cur[8], 0.0, 0.0).level])
@@ -479,7 +679,7 @@ class LiveView:
         else:
             left = max(0, WARMUP * EPOCH_S - self.last_t)
             warm = f"Warm-up: first stage in about {int(left // 60)}:{int(left % 60):02d} min"
-        self.panel.set_note("\n".join(s for s in (warm, self.parity) if s))
+        self.panel.set_note("\n".join(s for s in (alpha_note, warm, self.parity) if s))
 
 
 # ---------------------------------------------------------------- main
@@ -629,6 +829,10 @@ def main():
     l_.add_argument("--source", choices=LIVE_COMMANDS, default="fake")
     l_.add_argument("--port", default="COM5")
     l_.add_argument("--seconds", type=float, default=0, help="stop after this long (0 = until the window closes)")
+    l_.add_argument("--log", type=Path, help="also write every board line, with the laptop's time, to this file")
+    l_.add_argument("--tone", action="store_true", help="start with the eyes-closed tone on (the button still switches it)")
+    l_.add_argument("--no-eyes", action="store_true",
+                    help="hide the Eyes: open / closed field and its tone button (emergency off)")
     o = sub.add_parser("oura", help="everything the Oura ring recorded for one night and day")
     o.add_argument("--day", help="YYYY-MM-DD (default: latest stored night)")
     src = o.add_mutually_exclusive_group()
@@ -678,8 +882,10 @@ def main():
             delay = 0.0
         th = threading.Thread(target=replay_source, args=(q, stop, a.subject, a.max_epochs, a.port, delay), daemon=True)
     else:
-        view = LiveView(fig, a.source)
-        th = threading.Thread(target=live_source, args=(q, stop, a.port, a.source), daemon=True)
+        view = LiveView(fig, a.source, eyes=not a.no_eyes)
+        if a.tone and view.tone_button is not None:
+            view.toggle_tone()
+        th = threading.Thread(target=live_source, args=(q, stop, a.port, a.source, a.log), daemon=True)
     th.start()
     t_start = time.time()
     state = {"saved": False}
@@ -713,7 +919,17 @@ def main():
         return
     from matplotlib.animation import FuncAnimation
     anim = FuncAnimation(fig, step, interval=250, cache_frame_data=False)  # noqa: F841 (keep a reference)
-    fig.canvas.mpl_connect("close_event", lambda _e: stop.set())
+    def on_close(_e):
+        if isinstance(view, LiveView):
+            view.tone.update(False)                # never leave the tone looping after the window closes
+        if a.save and not state["saved"]:          # live mode without --seconds: save when the window closes
+            a.save.parent.mkdir(parents=True, exist_ok=True)
+            fig.savefig(a.save, dpi=110, facecolor=SURFACE)
+            print(f"saved {a.save}")
+            state["saved"] = True
+        stop.set()
+
+    fig.canvas.mpl_connect("close_event", on_close)
     plt.show()
     stop.set()
     th.join(timeout=3)
