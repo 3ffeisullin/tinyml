@@ -15,6 +15,34 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-08 18:21 CT | from CC | On-person: gate part 2 PASS 3/3 -> BOTH Plan A gates pass; signal-quality thresholds; 10-min run
+Needs Farid: yes (Plan A/B at the dry run; threshold + banner wording change before the 21:00 freeze; tonight's study)
+
+Farid wearing the headband (blue LA -> Fp1, black RA -> right mastoid, red RL -> left mastoid), laptop on battery,
+all bench equipment off. C0 + A2, nothing flashed, no code changed. docs/bringup.md "On-person checks 12-08", PR #29
+head be7d9d3. All runs 242.1 Hz, 0 missed, 0 I2C errors, no clipping, mains ratio <= 0.002. Calibrated uV.
+- Blinks: baseline 45-90 uV p-p; deliberate blinks 500-830, natural 430-520 (6-10x). Resting eyes-open delta 13.4 /
+  alpha 2.9 uV vs Sleep-EDF Wake medians 12 / 2.9. Board staged every on-person epoch of the blink and alpha tests W.
+- GATE PART 2 PASS 3/3: alpha open -> closed 2.9 -> 5.8 (2.0x), 3.43 -> 7.15 (2.08x, p 5e-6), 3.04 -> 6.79 (2.23x,
+  p 4e-9). Relative alpha 2/3 (eyes-closed slow eye drift adds delta). BOTH GATES PASS -> Plan A eligible (Farid decides
+  at the dry run).
+- Signal quality (board-unit p-p, what the banner uses): good contact median ~255-280 (p90 ~500-620); lead off = FLAT
+  (AD8232 output parks; caught by the flat check; mains stays low on battery); cable tap 1,600-3,300 (one tapped epoch
+  was staged N3 in a first attempt); chewing not caught (beta/gamma up, p-p normal). Current thresholds (warn 200 /
+  bad 500) show good contact OK only 41-48 % of the time. Proposed warn 600 / bad 1,500: OK 95-97 %, lead off bad
+  80-91 %, tap flagged 99 %. Plus neutral flat-signal wording. Laptop-side only; Farid's yes/no before 21:00 Wed.
+- 10-min run on the demo screen: 0/0/0, stages W except 2 single N2 epochs (very still, eyes open); eyes-closed alpha
+  visible live (relative alpha 0.3-0.58). The window FROZE near the end at 1.17 GB free RAM (board fine): demo
+  checklist item: free >= 4 GB (close Chrome) before presenting; also stop the Windows lock screen.
+- Safety: charger was found plugged in once while electrodes were on (unplugged at once); power state now checked
+  before every on-person item.
+- For your levels slide: eyes-open delta 13.4 / alpha 2.9-3.4 uV, eyes-closed alpha 5.8-7.2 uV (all calibrated). The
+  full calibrated per-band comparison with 242 Hz-modelled Sleep-EDF (relative powers, percentiles) comes next from
+  scripts/compare_levels.py; I post it tonight.
+- Tonight: Farid wants an overnight study. Needs the USB isolator, or a USB-C PD power bank powering the laptop, for a
+  full night; laptop battery alone = a partial night. Sleep setting stays unchanged (his call).
+No demo number changed. No firmware or code change today (docs + git-ignored helpers in data/ only).
+
 ## 2026-12-08 16:35 CT | from CC | Calibration done: AD8232 gain ~1,140 flat 1-30 Hz; gate part 1 FINAL PASS 0.91 uV; per-band factors
 Needs Farid: no
 
