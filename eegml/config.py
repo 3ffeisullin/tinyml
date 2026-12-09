@@ -83,8 +83,9 @@ PILL_GAIN = 1000.0
 @dataclass(frozen=True)
 class QualitySpec:
     flat_ptp_uv: float = 2.0          # below: flat line (Pill unpowered, inputs shorted, lead cut)
-    high_ptp_warn_uv: float = 200.0   # above: blink or movement (forehead EEG is mostly < 150 uV)
-    high_ptp_bad_uv: float = 500.0    # above: electrode off, cable tug or Pill saturating
+    high_ptp_warn_uv: float = 600.0   # above: blink or movement. Headband 12-08 (board units): good contact
+                                      # 255-280 median, p90 500-620 with natural blinks; 200 flagged half of it
+    high_ptp_bad_uv: float = 1500.0   # above: electrode off, cable tug or front end saturating (tap 1,600-3,300)
     line_warn: float = 0.5            # mains power / 0.5-30 Hz power
     line_bad: float = 2.0             # mains dominates: electrode loose or not on skin
     clip_warn: float = 0.0            # any sample within 2 % of ADC full scale
