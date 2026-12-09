@@ -24,11 +24,11 @@ module.exports = [
   {
     group: "Electronics and hardware",
     terms: [
-      ["Amplifier (BioAmp EXG Pill)", "A circuit that makes a tiny signal bigger. The Pill is a small amplifier made for body signals.", "Boosts the brain signal about 1,000 times before it is measured."],
-      ["Gain", "How many times an amplifier multiplies the signal.", "Placeholder 1,000 until measured at bring-up."],
-      ["Calibration", "Checking a measuring device against something known, then correcting it.", "A 10 Hz test tone of known size into the Pill, so microvolts are real."],
+      ["Amplifier (AD8232, BioAmp EXG Pill)", "A circuit that makes a tiny signal bigger. Both are small amplifier boards made for body signals.", "The AD8232 stands in for the backordered Pill and boosts the signal 1,143 times."],
+      ["Gain", "How many times an amplifier multiplies the signal.", "Measured 12-08: 1,143 at 10 Hz (the firmware still assumes 1,000)."],
+      ["Calibration", "Checking a measuring device against something known, then correcting it.", "Test tones of known size, 0.5–40 Hz, through a 100 kΩ / 100 Ω divider, so microvolts are real."],
       ["ADC (analog-to-digital converter)", "A chip that turns a smoothly changing voltage into numbers a computer can store.", "The ADS1115, 16-bit: each reading is one of 65,536 levels."],
-      ["Sample rate (Hz, SPS)", "How many readings are taken per second. SPS means samples per second.", "250 readings per second (250 Hz)."],
+      ["Sample rate (Hz, SPS)", "How many readings are taken per second. SPS means samples per second.", "Set to 250 per second; the ADS1115 measures 242.1 Hz."],
       ["Microcontroller", "A tiny, cheap computer on one chip that runs one program; often smaller than a thumbnail.", "The Seeed XIAO ESP32-S3."],
       ["Core 0 / core 1", "Two processors inside one chip, like two workers who can do different jobs at the same time.", "Core 0 reads the ADC; core 1 does the math and the model."],
       ["I2C", "A simple two-wire way for chips on a board to talk to each other.", "The XIAO collects each reading from the ADC over I2C."],
@@ -37,7 +37,7 @@ module.exports = [
       ["Firmware", "The program that lives on a microcontroller.", "Ours is called eeg_node."],
       ["Mains, mains hum (60 Hz)", "Power from the wall socket. In the US it alternates 60 times a second and leaks into sensitive signals as a \"hum\".", "Removed with notch filters; also a safety risk."],
       ["USB isolator", "A device that passes USB data but blocks any electrical path from wall power to the person.", "Rule: electrodes on a person only on battery or through the isolator."],
-      ["Bring-up", "The first time new hardware is wired and powered, checked step by step.", "ADC wired 12-01; the Pill (backordered) arrives 12-11, after the demo."],
+      ["Bring-up", "The first time new hardware is wired and powered, checked step by step.", "ADC checked 12-07; AD8232 brought up and calibrated 12-08 (the Pill arrives 12-11)."],
     ],
   },
   {
@@ -57,7 +57,7 @@ module.exports = [
       ["Skew and kurtosis", "Two numbers for the shape of a signal's spread: skew says whether it is lopsided, kurtosis whether it has rare big spikes.", "Two of the 20 features computed every second."],
       ["Feature", "A number computed from the raw signal that summarises something useful, such as delta power.", "The model sees 30 epoch features, not raw EEG."],
       ["Epoch (sleep epoch)", "A 30-second chunk of the night. Each one gets one sleep stage.", "Not the same as a training epoch (see Hyperparameters)."],
-      ["Peak-to-peak", "The distance from the lowest to the highest point of a signal in a window.", "Under 2 µV = flat line; over 500 µV = electrode problem."],
+      ["Peak-to-peak", "The distance from the lowest to the highest point of a signal in a window.", "Under 2 µV = flat; over 600 = check; over 1,500 = electrode problem (set 12-08)."],
       ["Clipping", "When a signal is bigger than the converter's range, so its top is cut off flat.", "Flagged by the signal-quality check."],
       ["Signal-quality check", "Tests each second for problems: flat line, too big (movement), too much mains hum, clipping, missing data.", "Shows OK / check signal / bad signal, with the reason."],
     ],
@@ -175,7 +175,7 @@ module.exports = [
       ["Requirement (REQ-…)", "A numbered statement of what the system must do, so it can be checked.", "REQ-ML-04: model within 64 KB flash, 32 KB arena, 50 ms."],
       ["API, OAuth2 + PKCE", "An API is a way for programs to ask a service for data. OAuth2 + PKCE is a secure sign-in that gives an app access without storing your password.", "How the app reads Farid's Oura data, twice a day."],
       ["MQTT, InfluxDB, Grafana, Docker", "MQTT sends small messages over Wi-Fi; InfluxDB stores time-stamped data; Grafana draws dashboards; Docker packages programs to run anywhere.", "The planned home hub, after the demo."],
-      ["Plan A / Plan B", "Plan A: the demo with the live headband. Plan B: the same without the live signal, if the parts were late.", "Plan B rehearsed 11-23 and timed again 11-30; demo on 12-09."],
+      ["Plan A / Plan B", "Plan A: the demo with the live headband. Plan B: the same without the live signal, if the parts were late.", "Both gate parts passed 12-08; A or B chosen at the 12-09 dry run; demo 12-10."],
     ],
   },
 ];

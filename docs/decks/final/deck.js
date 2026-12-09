@@ -88,7 +88,7 @@ pres.addSection({ title: "Opening" });
 {
   const s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "Opening" });
   s.addText("A sleep lab on the forehead: staging sleep on an EEG headband of about $100", { placeholder: "title" });
-  s.addText("Final presentation · Farid Feisullin · University of Kansas · [date of talk]", { placeholder: "sub" });
+  s.addText("Final presentation · Farid Feisullin · University of Kansas · Thursday 2026-12-10", { placeholder: "sub" });
   const items = [["0.724", "macro F1, best model on the board"], ["224 µs", "per sleep epoch, deployed model"], ["100 %", "board = laptop on a held-out night"]];
   items.forEach((it, i) => {
     const x = 0.8 + i * 3.9;
@@ -101,9 +101,9 @@ pres.addSection({ title: "Opening" });
 // 1b Accomplishments
 {
   const s = add("CONTENT", "Opening", "What was accomplished to date",
-    "(About 45 seconds.) Before the details, here is what has been accomplished to date, in eight points; each comes back later in the talk. I designed a single-channel EEG headband with about 100 dollars of parts that runs on battery. The whole processing chain, from raw samples to a sleep stage every 30 seconds, runs on the board and matches the Python reference exactly on a night the model never saw. I trained an 8-bit sleep model from scratch that beats a random-forest baseline, and found and fixed a calibration flaw that would have broken it live. A fair comparison of six models on 78 people, measured on the board, found a better model, a small GRU, which goes in after the demo because its 8-bit version did not yet match the laptop closely enough on the board. For deep sleep I traced the cause of the 25-minute per-night error, and a slow-wave rule, which ran in the demo, cuts it to about 12 minutes. Around that sit the demo tools, the Oura app pulling my own ring data, and 118 automated tests.");
+    "(About 45 seconds.) Before the details, here is what has been accomplished to date, in eight points; each comes back later in the talk. I designed a single-channel EEG headband with about 100 dollars of parts that runs on battery, brought it up on December 8 with a substitute amplifier, and on me the alpha rhythm doubled when I closed my eyes. The whole processing chain, from raw samples to a sleep stage every 30 seconds, runs on the board and matches the Python reference exactly on a night the model never saw. I trained an 8-bit sleep model from scratch that beats a random-forest baseline, and found and fixed a calibration flaw that would have broken it live. A fair comparison of six models on 78 people, measured on the board, found a better model, a small GRU, which goes in after the demo because its 8-bit version did not yet match the laptop closely enough on the board. For deep sleep I traced the cause of the 25-minute per-night error, and a slow-wave rule, which ran in the demo, cuts it to about 12 minutes. Around that sit the demo tools, the Oura app pulling my own ring data, and 118 automated tests.");
   const items = [
-    ["A single-channel EEG headband, about $100", "Pill amplifier → 16-bit ADC → XIAO ESP32-S3, 3.3 V, on battery."],
+    ["A single-channel EEG headband, about $100", "AD8232 amplifier → 16-bit ADC → XIAO ESP32-S3, on battery; alpha doubles with eyes closed."],
     ["The whole chain runs on the board", "Filters, features and an int8 model every 30 s; 100 % match with Python on an unseen night."],
     ["An 8-bit sleep model trained from scratch", "Macro F1 0.707 vs 0.680 for a random forest; 6.3 KB, 224 µs per epoch."],
     ["A calibration flaw found and fixed", "Start-of-night calibration fell to about 0.45; running statistics keep 0.71."],
@@ -138,10 +138,10 @@ pres.addSection({ title: "Opening" });
 pres.addSection({ title: "How it works" });
 {
   const s = add("CONTENT", "How it works", "Everything up to the sleep stage runs on the headband",
-    "(About 1 minute.) Here is the whole system. On the headband, three gel electrodes pick up the forehead signal. The BioAmp EXG Pill amplifies it about a thousand times. The ADS1115 converts it to numbers 250 times a second and tells the microcontroller each time a reading is ready. The XIAO ESP32-S3, a thumbnail-sized computer with two cores, filters the signal, computes features every second and runs an 8-bit neural network every 30 seconds. One core reads the converter, the other does the math. Only features and stages leave the headband, never raw EEG. Today the board talks to the laptop over USB; the Wi-Fi hub with dashboards is the design target after the demo. Separately, a small app on the laptop pulls my Oura data from Oura's cloud twice a day, so each night can be compared with the ring. Parts cost about 100 dollars, everything runs at 3.3 volts on battery.");
+    "(About 1 minute.) Here is the whole system. On the headband, three gel electrodes pick up the forehead signal. A SparkFun AD8232 board amplifies it about 1,140 times; it stands in for the BioAmp EXG Pill, which is backordered, and needed no firmware change. The ADS1115 converts it to numbers about 242 times a second and tells the microcontroller each time a reading is ready. The XIAO ESP32-S3, a thumbnail-sized computer with two cores, filters the signal, computes features every second and runs an 8-bit neural network every 30 seconds. One core reads the converter, the other does the math. Only features and stages leave the headband, never raw EEG. Today the board talks to the laptop over USB; the Wi-Fi hub with dashboards is the design target after the demo. Separately, a small app on the laptop pulls my Oura data from Oura's cloud twice a day, so each night can be compared with the ring. Parts cost about 100 dollars, everything runs at 3.3 volts on battery.");
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.6, y: 1.55, w: 12.1, h: 2.75, rectRadius: 0.15, fill: { color: C.background2 }, line: { color: C.background2 }, objectName: "headband container" });
   s.addText("ON THE HEADBAND · BATTERY ONLY · 3.3 V · ABOUT $100", { x: 0.85, y: 1.65, w: 11, h: 0.4, fontSize: 13, bold: true, color: C.accent1, isTextBox: true, margin: 0, charSpacing: 1 });
-  const blocks = [["Electrodes", "Forehead (Fp1) vs mastoid, gel pads"], ["BioAmp EXG Pill", "Amplifies ~1,000×, band-pass"], ["ADS1115 ADC", "16-bit, 250 samples/s, I2C, data-ready pin"], ["XIAO ESP32-S3", "Filters, 20 features/s, int8 model every 30 s"]];
+  const blocks = [["Electrodes", "Forehead (Fp1) vs mastoid, gel pads"], ["SparkFun AD8232", "Amplifies ~1,140×, 0.5–40 Hz (Pill stand-in)"], ["ADS1115 ADC", "16-bit, 242 samples/s measured, I2C, data-ready pin"], ["XIAO ESP32-S3", "Filters, 20 features/s, int8 model every 30 s"]];
   blocks.forEach((b, i) => {
     const x = 0.85 + i * 3.0;
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 2.2, w: 2.55, h: 1.85, rectRadius: 0.1, fill: { color: i === 3 ? C.accent1 : C.background1 }, line: { color: C.accent1, width: 1.25 }, objectName: "block " + b[0] });
@@ -157,7 +157,7 @@ pres.addSection({ title: "How it works" });
 // 4 Electrodes + bring-up
 {
   const s = add("CONTENT", "How it works", "Three electrodes, one forehead-to-mastoid channel",
-    "(About 1 minute.) Three electrodes. The positive input sits on the forehead above the left eyebrow, position Fp1. The negative input is on the bone behind the opposite ear, the right mastoid. That forehead-to-mastoid lead is close to what sleep scorers use for deep sleep. The reference goes on the left mastoid or earlobe. The drawing faces you, so the person's left is on your right. Safety rule for the whole project: electrodes on a person only when the board runs on battery or through a USB isolator, and a projector or monitor plugged into the laptop counts as wall power. On the right are the bring-up measurements from [date of bring-up]. [Fill in the measured values before the talk.]");
+    "(About 1 minute.) Three electrodes. The positive input sits on the forehead above the left eyebrow, position Fp1. The negative input is on the bone behind the opposite ear, the right mastoid. That forehead-to-mastoid lead is close to what sleep scorers use for deep sleep. The reference goes on the left mastoid or earlobe. The drawing faces you, so the person's left is on your right. Safety rule for the whole project: electrodes on a person only when the board runs on battery or through a USB isolator, and a projector or monitor plugged into the laptop counts as wall power. On the right, the bring-up on December 7 and 8, with the SparkFun AD8232 standing in for the Pill: 242 samples a second; a gain of 1,143, measured with a signal generator and nobody connected; 0.91 microvolts of alpha-band noise with the inputs shorted; and on me, on battery, alpha doubled with my eyes closed, three times out of three.");
   // head
   s.addShape(pres.shapes.OVAL, { x: 1.35, y: 1.6, w: 3.4, h: 4.3, fill: { color: C.background2 }, line: { color: C.accent5, width: 1.5 }, objectName: "head" });
   s.addShape(pres.shapes.OVAL, { x: 1.0, y: 3.35, w: 0.45, h: 0.95, fill: { color: C.background2 }, line: { color: C.accent5, width: 1.5 }, objectName: "ear right (viewer left)" });
@@ -170,7 +170,7 @@ pres.addSection({ title: "How it works" });
   s.addText([{ text: "IN− · right mastoid", options: { bold: true, breakLine: true } }, { text: "behind the opposite ear" }], { x: 0.6, y: 5.95, w: 2.8, h: 0.65, fontSize: 14, color: C.text1, isTextBox: true, margin: 0 });
   s.addText([{ text: "REF · left mastoid", options: { bold: true, breakLine: true } }, { text: "or the left earlobe" }], { x: 3.9, y: 5.95, w: 2.8, h: 0.65, fontSize: 14, color: C.text1, isTextBox: true, margin: 0 });
   // right: bring-up results
-  card(s, 7.2, 1.55, 5.5, 3.0, "Bring-up results, [date]", "Real sample rate: [__] Hz (target 250; the ADC clock is ±10 %)\nPill gain: [__] (placeholder was 1,000)\nResting output: [__] V (expected near 1.65 V)\nQuality thresholds set: [yes/no]", { bodySize: 14 });
+  card(s, 7.2, 1.55, 5.5, 3.0, "Bring-up results, 12-07 and 12-08", "Real sample rate: 242.1 Hz (set 250; ADC clock ±10 %)\nAD8232 gain: 1,143 at 10 Hz, flat ±3 % from 1 to 30 Hz\nResting output: 1.64 V (reference 1.64 V)\nShorted-input alpha noise: 0.91 µV (gate ≤ 1 µV)\nEyes-closed alpha on me: 2.0–2.2×, 3 of 3\nAwake levels vs Sleep-EDF: 3 of 3 criteria pass", { bodySize: 14 });
   card(s, 7.2, 4.75, 5.5, 1.75, "Safety rule", "Electrodes on a person only on battery or through the USB isolator. A projector counts as wall power.", { fill: "FBEBEE", headColor: C.accent4 });
 }
 
@@ -337,18 +337,18 @@ pres.addSection({ title: "Deep sleep" });
   ];
   s.addTable(rows, { x: 0.6, y: 1.65, w: 12.1, colW: [3.6, 1.5, 1.85, 1.55, 1.6, 2.0], fontSize: 14, color: H.dk1, fontFace: "Calibri", border: { type: "solid", pt: 0.75, color: "D5D8E6" }, rowH: 0.6, valign: "middle", margin: 0.08 });
   card(s, 0.6, 4.4, 5.9, 2.05, "No model fixed it", "Across all 78-person candidates, the best deep-sleep error is about 23 min per night. The limit is the features, not the model.");
-  card(s, 6.8, 4.4, 5.9, 2.05, "Fix: a slow-wave rule, 25.5 → 12.3 min", "Re-decides N2 vs N3 from slow-wave coverage above 55 µV; 78 people, r 0.66 → 0.88; board = Python 100 %. Sleep-EDF; headband needs gain calibration.", { fill: C.accent1, headColor: C.background1, bodyColor: C.background1 });
+  card(s, 6.8, 4.4, 5.9, 2.05, "Fix: a slow-wave rule, 25.5 → 12.3 min", "Re-decides N2 vs N3 from slow-wave coverage above 55 µV; 78 people, r 0.66 → 0.88; board = Python 100 %. Sleep-EDF; on the headband after an overnight montage factor.", { fill: C.accent1, headColor: C.background1, bodyColor: C.background1 });
   source(s, "Sources: reports/deep_sleep_scale_ablation.md (20 people, 5 folds, mean absolute error per night); reports/model_comparison.md");
 }
 
 // 14 Demo + live
 pres.addSection({ title: "Demo and the ring" });
 {
-  const s = add("CONTENT", "Demo and the ring", "The demo on 12-09: [Plan A with the live headband / Plan B]",
-    "(About 1 minute.) [Update after the demo.] The demo on December 9 had four parts: a held-out night staged by the board in about three minutes, identical to Python on every epoch; the live signal, where alpha power rises when the eyes close and the quality banner reacts to a blink; the Oura nights; and a one-minute summary. Plan B, rehearsed on November 23 and timed again on November 30 (replay 2 minutes 52 seconds, board equal to PC on every epoch), ran the same with the board's test source instead of the headband. The screenshot is the live screen on that test source, which is why its banner says mains hum: the test signal carries 60 hertz on purpose, and the quality check catches it. [Replace with a screenshot of the real headband signal if Plan A ran, and fill in the results on the right.]");
+  const s = add("CONTENT", "Demo and the ring", "The demo on 12-10: [Plan A with the live headband / Plan B]",
+    "(About 1 minute.) [Update after the demo.] The demo on December 10 had four parts: a held-out night staged by the board in about three minutes, identical to Python on every epoch; the live signal, where alpha power rises when the eyes close and the quality banner reacts to a blink; the Oura nights; and a one-minute summary. Plan B, rehearsed on November 23 and timed again on November 30 (replay 2 minutes 52 seconds, board equal to PC on every epoch), ran the same with the board's test source instead of the headband. Both parts of the Plan A gate passed on December 8, so Plan A was eligible; Farid chose between A and B at the December 9 dry run. The screenshot is the live screen on that test source, which is why its banner says mains hum: the test signal carries 60 hertz on purpose, and the quality check catches it. [Replace with a screenshot of the real headband signal if Plan A ran, and fill in the results on the right.]");
   s.addImage({ path: "img/demo_live_fake_2026-11-22.png", x: 0.6, y: 1.6, w: 7.6, h: 7.6 * 858 / 1540, altText: "Live demo screen: band powers each second, relative alpha, sample rate and signal checks", objectName: "live screen" });
   s.addText("Live screen on the board's test source, 2026-11-22 [replace with the headband]", { x: 0.6, y: 5.95, w: 7.6, h: 0.4, fontSize: 12, italic: true, color: C.accent6, isTextBox: true, margin: 0 });
-  card(s, 8.5, 1.6, 4.2, 4.85, "Results on the day", "Plan run: [A / B]\nHeld-out night: 100 % board = Python\nAlpha with eyes closed: [rose / did not]\nQuality banner on a blink: [reacted / did not]\nOura segment: [own nights / sample nights]", { bodySize: 14 });
+  card(s, 8.5, 1.6, 4.2, 4.85, "Results on the day", "Plan run: [A / B]\nHeld-out night: 100 % board = Python\nAlpha with eyes closed: [rose / did not] (12-08: 2.0–2.2×)\nQuality banner on a blink: [reacted / did not]\nOura segment: [own nights / sample nights]", { bodySize: 14 });
   source(s, "Sources: docs/demo-runbook.md; reports/demo_live_fake_2026-11-22.png");
 }
 
@@ -361,7 +361,7 @@ pres.addSection({ title: "Demo and the ring" });
     chartColors: [H.accent5, H.accent5, H.accent5, H.accent2, H.accent2, H.accent2, H.accent2, H.accent5], valGridLine: { color: "E3E5EF", size: 0.75 }, catGridLine: { style: "none" }, showLegend: false, barGapWidthPct: 50,
     showTitle: true, title: "Oura Ring, deep sleep per night in minutes, by morning (Farid's own ring)", titleFontSize: 13, titleColor: H.dk1, ...axisFont,
   });
-  card(s, 8.5, 1.6, 4.2, 2.3, "The app runs on its own", "Secure sign-in; pulls at 09:30 and 21:30; 8 nights by 11-30 (no night on record for 11-26). [Update the count before the talk.]");
+  card(s, 8.5, 1.6, 4.2, 2.3, "The app runs on its own", "Secure sign-in; pulls at 09:30 and 21:30; 12 nights by 12-05, the first eight shown (no record for 11-26). [Update before the talk.]");
   card(s, 8.5, 4.1, 4.2, 2.35, "Next: same-night comparison", "Overnight recording on battery next to the ring. Ring stages are compared, not used for training.");
   source(s, "Sources: hub/oura_app; reports/oura_live_2026-11-27.png; Farid decided on 2026-11-24 that his own Oura data may be shown");
 }
@@ -390,8 +390,8 @@ pres.addSection({ title: "Wrap-up" });
 // 17 Next steps
 {
   const s = add("CONTENT", "Wrap-up", "Next: the GRU on the board, then real nights next to the ring",
-    "(About 1 minute.) The plan from here, in order. First, the GRU on the board: with the rule it matched the laptop on only 99.5 percent of a held-out night, because the board's 8-bit activations round differently and the GRU carries that through its state; the fix is a floating-point GRU cell or a laptop reference with the same 8-bit arithmetic, and it passes only if the board's stages match the laptop's on at least 99.9 percent of a replayed night. Second, an overnight recording on battery, the biggest remaining piece, because it makes the same-night comparison with the ring possible. Third, the slow-wave rule on the headband, after the gain calibration and a mapping from our lead to Sleep-EDF's. Fourth, the last candidate model, a network on the raw signal. Fifth, several paired nights with the ring. Sixth, the home hub with dashboards. [Update if any of these started after the demo.]");
-  const steps = [["GRU on the board", "Pass: ≥ 99.9 % stage agreement on a replayed night"], ["Overnight recording", "On battery; the biggest remaining piece"], ["Slow-wave rule on the headband", "After the gain calibration (REQ-FEAT-12)"], ["Raw-EEG network (C4)", "The last model candidate, using PSRAM"], ["Paired nights with the ring", "Headband and Oura, night by night"], ["Home hub", "MQTT, InfluxDB, Grafana in Docker"]];
+    "(About 1 minute.) The plan from here, in order. First, the GRU on the board: with the rule it matched the laptop on only 99.5 percent of a held-out night, because the board's 8-bit activations round differently and the GRU carries that through its state; the fix is a floating-point GRU cell or a laptop reference with the same 8-bit arithmetic, and it passes only if the board's stages match the laptop's on at least 99.9 percent of a replayed night. Second, an overnight recording on battery, the biggest remaining piece, because it makes the same-night comparison with the ring possible. Third, the slow-wave rule on the headband: the gain is measured, 1,143, but blinks and slow waves look larger on our forehead lead than on Sleep-EDF's, so the 55 microvolt threshold needs a montage factor from an overnight recording. Fourth, the last candidate model, a network on the raw signal. Fifth, several paired nights with the ring. Sixth, the home hub with dashboards. [Update if any of these started after the demo.]");
+  const steps = [["GRU on the board", "Pass: ≥ 99.9 % stage agreement on a replayed night"], ["Overnight recording", "On battery; the biggest remaining piece"], ["Slow-wave rule on the headband", "Gain measured 12-08; needs an overnight montage factor"], ["Raw-EEG network (C4)", "The last model candidate, using PSRAM"], ["Paired nights with the ring", "Headband and Oura, night by night"], ["Home hub", "MQTT, InfluxDB, Grafana in Docker"]];
   s.addShape(pres.shapes.LINE, { x: 1.0, y: 2.35, w: 11.3, h: 0, line: { color: C.accent5, width: 2 }, objectName: "timeline line" });
   steps.forEach((st, i) => {
     const x = 0.6 + i * 2.05;
@@ -399,14 +399,14 @@ pres.addSection({ title: "Wrap-up" });
     s.addText(st[0], { x, y: 2.85, w: 1.9, h: 0.9, fontSize: 16, bold: true, color: C.text1, isTextBox: true, margin: 0, valign: "top" });
     s.addText(st[1], { x, y: 3.8, w: 1.9, h: 1.4, fontSize: 14, color: C.text1, isTextBox: true, margin: 0, valign: "top" });
   });
-  s.addText("Rule kept throughout: the demo firmware and model froze two days before the demo, with a verified fallback image.", { x: 0.6, y: 5.65, w: 12.1, h: 0.7, fontSize: 16, italic: true, color: C.text2, isTextBox: true, margin: 0 });
+  s.addText("Rule kept throughout: firmware and model froze the evening before the demo, with a verified fallback image.", { x: 0.6, y: 5.65, w: 12.1, h: 0.7, fontSize: 16, italic: true, color: C.text2, isTextBox: true, margin: 0 });
   source(s, "Sources: docs/STATUS.md §5; reports/model_comparison.md");
 }
 
 // 18 Close
 {
   const s = add("SECTION_DARK", "Wrap-up", "Summary",
-    "(About 30 seconds, then questions.) To sum up. The whole chain, from raw samples to sleep stages, runs on a headband with about 100 dollars of parts and matches the reference on every epoch of an unseen night. A fair comparison of six models found a small GRU that scores 0.724 and runs correctly on the board. And deep sleep: per-night scaling hid the slow-wave size, and a slow-wave rule cut the per-night error from about 25 to about 12 minutes and runs on the board; on the headband it needs the gain calibration. Thank you. I'm happy to take questions; the glossary at the end defines every technical term.");
+    "(About 30 seconds, then questions.) To sum up. The whole chain, from raw samples to sleep stages, runs on a headband with about 100 dollars of parts and matches the reference on every epoch of an unseen night. A fair comparison of six models found a small GRU that scores 0.724 and runs correctly on the board. And deep sleep: per-night scaling hid the slow-wave size, and a slow-wave rule cut the per-night error from about 25 to about 12 minutes and runs on the board; on the headband it needs a montage factor from an overnight recording. Thank you. I'm happy to take questions; the glossary at the end defines every technical term.");
   const pts = [["Runs on the headband", "Raw samples to sleep stages on a board of about $100; 100 % match with the laptop on an unseen night."], ["Best model found", "A small GRU: 0.724 macro F1 on 78 people, switched in after the demo."], ["Deep sleep: cause fixed", "Per-night scaling hid slow-wave size; a slow-wave rule cuts the error 25.5 → 12.3 min, on the board."]];
   pts.forEach((p, i) => {
     const x = 0.8 + i * 4.0;
