@@ -15,7 +15,9 @@ Three views:
           the ADS1115 once it's wired (docs/bringup.md). A signal-quality banner (eegml/quality.py)
           says when the signal is bad and why (electrode off, mains hum, movement, flat line,
           no data); bad stretches are tinted red, and epochs staged mostly from bad signal
-          are hatched in the hypnogram.
+          are hatched in the hypnogram. An "Eyes: open / closed" field (eegml/eyes.py) compares
+          alpha with an eyes-open baseline from the first ~35 s (keep eyes open then); "–" while
+          the banner says bad, "n/a (test source)" on --source fake; --no-eyes turns it off.
 
   oura    Everything the Oura ring recorded for one night and day (task 5): Oura's 30 s
           hypnogram, heart rate and HRV through the night, deep sleep per night, and every
@@ -95,6 +97,17 @@ def parse(line: str):
     if tag == "ADC":
         return ("msg", line)
     return None
+
+
+def eyes_label(source: str, level: str, state: str, left_s: float = 0.0) -> str:
+    """Text of the live screen's Eyes field: the board's test source has no eyes; bad signal shows '–'."""
+    if source == "fake":
+        return "n/a (test source)"
+    if level in ("bad", "none"):
+        return "–"
+    if state == "calibrating":
+        return f"calibrating {left_s:.0f} s"
+    return state
 
 
 # ---------------------------------------------------------------- sources (background threads)
@@ -351,7 +364,7 @@ class ReplayView:
 class LiveView:
     WINDOW_S = 120
 
-    def __init__(self, fig, source):
+    def __init__(self, fig, source, eyes=True):
         gs = fig.add_gridspec(3, 2, width_ratios=[3.3, 1], height_ratios=[1.2, 1, 0.9],
                               left=0.07, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.1)
         self.ax_pow = fig.add_subplot(gs[0, 0])
@@ -377,14 +390,18 @@ class LiveView:
                "adc": "ADS1115, differential A0–A1", "adc-se": "ADS1115, single-ended A0"}[source]
         fig.text(0.07, 0.95, "XIAO live EEG", fontsize=16, color=INK)
         self.sub = fig.text(0.07, 0.915, f"Source: {src}", fontsize=10, color=INK2)
+        self.show_eyes = eyes
         self.panel = TextPanel(fig.add_subplot(gs[:, 1]), [
+            *([("eyes", "Eyes (alpha vs eyes-open baseline)", True)] if eyes else []),
             ("alpha", "Relative alpha now", True), ("rate", "Sample rate", False),
             ("errors", "Missed samples / I2C errors / overflows", False), ("ptp", "Peak-to-peak (1 s)", False),
             ("line", "Mains (60 Hz) ratio", False), ("clip", "Clipped samples", False)])
         self.parity = ""
         self.source = source
+        from eegml.eyes import EyesTracker
         from eegml.quality import QualityTracker
         self.quality = QualityTracker()
+        self.eyes = EyesTracker()
         self.banner = fig.text(0.98, 0.955, "", ha="right", va="center", fontsize=15, weight="bold",
                                bbox=dict(boxstyle="round,pad=0.45", lw=0))
         self.reason = fig.text(0.98, 0.905, "", ha="right", va="center", fontsize=10.5, color=INK)
@@ -400,8 +417,11 @@ class LiveView:
         if kind == "win":
             self.win.append(ev[1:])
             self.last_t = ev[1]
-            wq = self.quality.add_window(ev[1], ev[4], ev[5], ev[6], time.time())
+            now = time.time()
+            wq = self.quality.add_window(ev[1], ev[4], ev[5], ev[6], now)
             self.win_bad.append(wq.level == "bad")
+            if self.show_eyes and self.source != "fake":
+                self.eyes.add_window(ev[1], ev[2][2], ev[4], bad=self.quality.status(now)[0] == "bad")
         elif kind == "out":
             self.stages[ev[1]] = ev[2]
         elif kind == "stat":
@@ -425,6 +445,9 @@ class LiveView:
 
     def update_quality(self, now=None):
         level, msg = self.quality.status(time.time() if now is None else now)
+        if self.show_eyes:
+            self.panel.set("eyes", eyes_label(self.source, level, self.eyes.state,
+                                              self.eyes.calibration_left(self.last_t)))
         icon, word, bg, fg = STATUS_STYLE[level]
         self.banner.set_text(f"{icon}  {word}")
         self.banner.set_color(fg)
@@ -479,6 +502,8 @@ class LiveView:
         else:
             left = max(0, WARMUP * EPOCH_S - self.last_t)
             warm = f"Warm-up: first stage in about {int(left // 60)}:{int(left % 60):02d} min"
+        if self.show_eyes and self.source != "fake" and self.eyes.state == "calibrating":
+            warm = "Eyes: keep them open while the baseline is taken.\n" + warm
         self.panel.set_note("\n".join(s for s in (warm, self.parity) if s))
 
 
@@ -629,6 +654,7 @@ def main():
     l_.add_argument("--source", choices=LIVE_COMMANDS, default="fake")
     l_.add_argument("--port", default="COM5")
     l_.add_argument("--seconds", type=float, default=0, help="stop after this long (0 = until the window closes)")
+    l_.add_argument("--no-eyes", action="store_true", help="hide the Eyes: open / closed field (emergency off)")
     o = sub.add_parser("oura", help="everything the Oura ring recorded for one night and day")
     o.add_argument("--day", help="YYYY-MM-DD (default: latest stored night)")
     src = o.add_mutually_exclusive_group()
@@ -678,7 +704,7 @@ def main():
             delay = 0.0
         th = threading.Thread(target=replay_source, args=(q, stop, a.subject, a.max_epochs, a.port, delay), daemon=True)
     else:
-        view = LiveView(fig, a.source)
+        view = LiveView(fig, a.source, eyes=not a.no_eyes)
         th = threading.Thread(target=live_source, args=(q, stop, a.port, a.source), daemon=True)
     th.start()
     t_start = time.time()

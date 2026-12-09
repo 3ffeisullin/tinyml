@@ -1,0 +1,86 @@
+"""Eyes open / closed from the live 1 s windows (demo screen field; laptop-side only).
+
+Eyes closed raises the alpha rhythm. The tracker turns each window's alpha log power into an amplitude
+sqrt(10^logp_alpha / 128) and compares the median of the last few valid windows with an eyes-open
+baseline taken from the session's own first windows; the ratio does not depend on the front-end gain.
+
+- Calibrating: after `settle_s`, valid windows for `baseline_s` (at least `baseline_min`) form the
+  baseline. The person keeps eyes open meanwhile.
+- Valid window: peak-to-peak at or below `blink_ptp_uv` (a blink or movement inflates the alpha band),
+  not within `blink_guard_s` after such a window, and not flagged bad by the caller (signal-quality banner).
+- Decision with hysteresis: ratio >= `close_ratio` -> closed, <= `open_ratio` -> open, between: keep.
+- A new state must hold for `hold_s` (board seconds) before the reported state changes.
+
+Settings live in eegml/config.py (EyesSpec).
+"""
+import math
+import statistics
+from collections import deque
+
+from . import config
+
+CALIBRATING, OPEN, CLOSED = "calibrating", "open", "closed"
+
+
+def alpha_amplitude(logp_alpha: float) -> float:
+    """Alpha-band amplitude (board units) from the window's log10 alpha power (docs/bringup.md, step 5)."""
+    return math.sqrt(10.0 ** logp_alpha / 128.0)
+
+
+class EyesTracker:
+    """Feed every window with `add_window`; read `state` (calibrating / open / closed)."""
+
+    def __init__(self, spec: config.EyesSpec = config.EYES):
+        self.s = spec
+        self.t0 = None                       # board time of the first window
+        self.base_vals = []
+        self.baseline = None
+        self.recent = deque(maxlen=spec.smooth_n)   # (t_end, amplitude) of valid windows
+        self.state = CALIBRATING
+        self.pending = None                  # candidate state and the time it first appeared
+        self.pending_since = None
+        self.ratio = None                    # last smoothed ratio to baseline (for display/logging)
+        self.last_blink = None               # board time of the last blink-sized window
+
+    def calibration_left(self, t_end: float) -> float:
+        """Seconds of baseline still to collect (an estimate while calibrating)."""
+        if self.baseline is not None or self.t0 is None:
+            return 0.0 if self.baseline is not None else self.s.settle_s + self.s.baseline_s
+        return max(0.0, self.t0 + self.s.settle_s + self.s.baseline_s - t_end)
+
+    def add_window(self, t_end: float, logp_alpha: float, ptp_uv: float, bad: bool = False) -> str:
+        if self.t0 is None:
+            self.t0 = t_end
+        if ptp_uv > self.s.blink_ptp_uv:
+            self.last_blink = t_end
+        near_blink = self.last_blink is not None and t_end - self.last_blink <= self.s.blink_guard_s
+        valid = (not bad) and not near_blink and math.isfinite(logp_alpha)
+        if self.baseline is None:
+            if valid and t_end - self.t0 >= self.s.settle_s:
+                self.base_vals.append(alpha_amplitude(logp_alpha))
+                self.recent.append((t_end, self.base_vals[-1]))    # so the first decision needs no refill
+            if (t_end - self.t0 >= self.s.settle_s + self.s.baseline_s
+                    and len(self.base_vals) >= self.s.baseline_min):
+                self.baseline = statistics.median(self.base_vals)
+                self.state = OPEN
+            return self.state
+        if not valid:
+            return self.state
+        self.recent.append((t_end, alpha_amplitude(logp_alpha)))
+        fresh = [a for t, a in self.recent if t_end - t <= self.s.smooth_max_age_s]
+        if len(fresh) < self.s.smooth_n:
+            return self.state
+        self.ratio = statistics.median(fresh) / self.baseline
+        if self.ratio >= self.s.close_ratio:
+            want = CLOSED
+        elif self.ratio <= self.s.open_ratio:
+            want = OPEN
+        else:
+            want = self.state
+        if want == self.state:
+            self.pending = self.pending_since = None
+        elif want != self.pending:
+            self.pending, self.pending_since = want, t_end
+        if self.pending is not None and t_end - self.pending_since >= self.s.hold_s:
+            self.state, self.pending, self.pending_since = self.pending, None, None
+        return self.state

@@ -1,0 +1,120 @@
+"""Eyes open / closed tracker (eegml/eyes.py) on invented windows: no files from data/."""
+import dataclasses
+import math
+
+from eegml import config
+from eegml.eyes import CALIBRATING, CLOSED, OPEN, EyesTracker, alpha_amplitude
+
+SPEC = config.EYES
+CALM = 80.0                                   # peak-to-peak of a clean window (board units)
+
+
+def logp(amp):
+    return math.log10(amp * amp * 128.0)
+
+
+def feed(tr, t0, seconds, amp, ptp=CALM, bad=False):
+    """One window per second; returns the state after each."""
+    return [tr.add_window(t0 + i, logp(amp), ptp, bad) for i in range(seconds)]
+
+
+def calibrated(amp=3.0):
+    tr = EyesTracker()
+    feed(tr, 1, int(SPEC.settle_s + SPEC.baseline_s) + 1, amp)
+    assert tr.state == OPEN and math.isclose(tr.baseline, amp, rel_tol=1e-9)
+    return tr, int(SPEC.settle_s + SPEC.baseline_s) + 2
+
+
+def test_amplitude_inverts_log_power():
+    assert math.isclose(alpha_amplitude(logp(7.25)), 7.25, rel_tol=1e-12)
+
+
+def test_calibrating_until_baseline_then_open():
+    tr = EyesTracker()
+    states = feed(tr, 1, int(SPEC.settle_s + SPEC.baseline_s), 3.0)
+    assert set(states) == {CALIBRATING}
+    assert tr.calibration_left(1 + SPEC.settle_s) == SPEC.baseline_s
+    tr.add_window(1 + SPEC.settle_s + SPEC.baseline_s, logp(3.0), CALM)
+    assert tr.state == OPEN
+
+
+def test_baseline_ignores_settling_blinks_and_bad_windows():
+    tr = EyesTracker()
+    feed(tr, 1, int(SPEC.settle_s), 50.0)                 # start-up transient: skipped
+    t = 1 + int(SPEC.settle_s)
+    for i in range(int(SPEC.baseline_s) + 1):
+        if i % 3 == 0:
+            tr.add_window(t + i, logp(30.0), SPEC.blink_ptp_uv + 1)   # blink: skipped
+        elif i % 3 == 1:
+            tr.add_window(t + i, logp(30.0), CALM, bad=True)          # banner bad: skipped
+        else:
+            tr.add_window(t + i, logp(3.0), CALM)
+    if tr.baseline is None:                                 # fewer than baseline_min valid: keeps collecting
+        feed(tr, t + int(SPEC.baseline_s) + 1, SPEC.baseline_min, 3.0)
+    assert tr.state == OPEN and math.isclose(tr.baseline, 3.0)
+
+
+def test_closes_after_rise_and_hold_then_reopens():
+    tr, t = calibrated(3.0)
+    states = feed(tr, t, 15, 3.0 * 2.2)                     # eyes closed: alpha x2.2
+    first = states.index(CLOSED)
+    # median of 5 needs 3 high windows, then the state must hold hold_s more seconds
+    assert first == 2 + int(SPEC.hold_s)
+    assert all(s == CLOSED for s in states[first:])
+    states = feed(tr, t + 15, 15, 3.0)
+    first = states.index(OPEN)
+    assert first == 2 + int(SPEC.hold_s) and all(s == OPEN for s in states[first:])
+
+
+def test_short_rise_does_not_flip():
+    tr, t = calibrated(3.0)
+    # 2 s of high alpha (an artefact): never the median of 5; a real closure lasts longer
+    states = feed(tr, t, 2, 3.0 * 2.5) + feed(tr, t + 2, 10, 3.0)
+    assert set(states) == {OPEN}
+
+
+def test_hysteresis_band_keeps_state():
+    tr, t = calibrated(3.0)
+    mid = 3.0 * (SPEC.open_ratio + SPEC.close_ratio) / 2
+    assert set(feed(tr, t, 20, mid)) == {OPEN}              # between the thresholds: stays open
+    feed(tr, t + 20, 15, 3.0 * 2.2)
+    assert tr.state == CLOSED
+    assert set(feed(tr, t + 35, 20, mid)) == {CLOSED}       # and stays closed
+
+
+def test_blinks_do_not_close():
+    tr, t = calibrated(3.0)
+    states = []
+    for i in range(40):                                     # a blink every 3 s with inflated alpha
+        blink = i % 3 == 0
+        states.append(tr.add_window(t + i, logp(15.0 if blink else 3.0),
+                                    SPEC.blink_ptp_uv * 2 if blink else CALM))
+    assert set(states) == {OPEN}
+
+
+def test_bad_windows_are_skipped_not_counted():
+    tr, t = calibrated(3.0)
+    feed(tr, t, 20, 20.0, bad=True)                         # banner bad: huge alpha ignored
+    assert tr.state == OPEN
+
+
+def test_stale_windows_give_no_decision():
+    tr, t = calibrated(3.0)
+    feed(tr, t, 3, 3.0 * 2.5)
+    # a long gap: the old high windows are too old to combine with new ones
+    gap = t + 3 + int(SPEC.smooth_max_age_s) + 5
+    states = feed(tr, gap, 2, 3.0 * 2.5)
+    assert set(states) == {OPEN}
+
+
+def test_blink_guard_skips_following_windows():
+    spec = dataclasses.replace(SPEC, blink_guard_s=2.0)
+    tr = EyesTracker(spec)
+    feed(tr, 1, int(spec.settle_s + spec.baseline_s) + 1, 3.0)
+    t = int(spec.settle_s + spec.baseline_s) + 2
+    tr.add_window(t, logp(3.0), spec.blink_ptp_uv + 1)
+    tr.add_window(t + 1, logp(9.0), CALM)
+    tr.add_window(t + 2, logp(9.0), CALM)
+    assert tr.recent[-1][0] < t                             # blink and both guarded windows skipped
+    tr.add_window(t + 3, logp(3.0), CALM)
+    assert tr.recent[-1][0] == t + 3

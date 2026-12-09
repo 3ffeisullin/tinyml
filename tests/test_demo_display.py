@@ -53,3 +53,49 @@ def test_replay_without_board_uses_final_stage(monkeypatch):
     events = [q.get() for _ in range(q.qsize())]
     assert [e[2] for e in events if e[0] == "out"] == final.tolist()
     assert events[-1][0] == "done"
+
+
+def test_eyes_label():
+    from demo_display import eyes_label
+    assert eyes_label("fake", "ok", "closed") == "n/a (test source)"
+    assert eyes_label("adc", "bad", "closed") == "–"
+    assert eyes_label("adc", "none", "calibrating", 30) == "–"
+    assert eyes_label("adc", "warn", "calibrating", 12.4) == "calibrating 12 s"
+    assert eyes_label("adc", "ok", "open") == "open"
+    assert eyes_label("adc", "warn", "closed") == "closed"
+
+
+def test_live_view_eyes_field_and_switch():
+    import math
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    def win(t, amp, ptp=80.0):
+        lp = math.log10(amp * amp * 128.0)
+        return ("win", float(t), [4.0, 3.5, lp, 3.2, 3.6, 2.9], 0.1, ptp, 0.001, 0.0)
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc")
+    for t in range(1, 41):
+        v.on(win(t, 3.0))
+    for t in range(41, 56):
+        v.on(win(t, 7.0))                                   # alpha x2.3: eyes closed
+    v.redraw()
+    assert v.panel.vals["eyes"].get_text() == "closed"
+    plt.close(fig)
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "fake")
+    v.on(win(1, 3.0))
+    v.redraw()
+    assert v.panel.vals["eyes"].get_text() == "n/a (test source)"
+    plt.close(fig)
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc", eyes=False)
+    v.on(win(1, 3.0))
+    v.redraw()
+    assert "eyes" not in v.panel.vals
+    plt.close(fig)

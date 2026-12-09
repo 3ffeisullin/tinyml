@@ -99,6 +99,31 @@ class QualitySpec:
 QUALITY = QualitySpec()
 
 
+# Live "Eyes: open / closed" field on the demo screen (laptop-side only; Farid 2026-12-09). Absolute alpha
+# amplitude sqrt(10^logp_alpha / 128) against an eyes-open baseline taken from the session's own first
+# windows, so the front-end gain cancels. Relative alpha is not used: with eyes closed, slow eye drift adds
+# delta (12-08: relative alpha rose in 2 of 3 tries, absolute alpha in 3 of 3). Windows with blink-sized
+# peak-to-peak are skipped: a blink inflates the alpha band. Tuned on the 12-08 headband captures
+# (scripts/eyes_tune.py --grid): 0 false flips and flips 3-7 s after a switch on the open/closed capture,
+# 100 % of decided seconds right on 15 min eyes open; values are for this headband (Fp1 - mastoid, AD8232),
+# one person.
+@dataclass(frozen=True)
+class EyesSpec:
+    settle_s: float = 5.0           # skip the first windows (filter start-up transient)
+    baseline_s: float = 30.0        # eyes-open baseline: valid windows in the next 30 s...
+    baseline_min: int = 15          # ...at least this many, else keep collecting
+    blink_ptp_uv: float = 250.0     # board units, like QualitySpec: above = blink or movement, window skipped
+    blink_guard_s: float = 0.0      # ...and the windows ending this long after it (0: the median absorbs them)
+    smooth_n: int = 5               # decide on the median of the last 5 valid windows...
+    smooth_max_age_s: float = 10.0  # ...that are at most this old (else no decision)
+    close_ratio: float = 1.6        # median / baseline at or above: eyes closed
+    open_ratio: float = 1.3         # at or below: eyes open (between: keep the current state)
+    hold_s: float = 2.0             # a new state must hold this long before the field changes
+
+
+EYES = EyesSpec()
+
+
 # REQ-FEAT-12 (partial), deep-sleep rule A2 (Stage 2, approved by Farid 2026-12-03; experiments in
 # reports/deep_sleep_experiments.md, Sleep-EDF Fpz-Cz only). Slow waves: the device-filtered signal (kept
 # as float32, as on the board) is low-passed below SW_LP_HZ; a wave runs from one downward zero crossing
