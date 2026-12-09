@@ -169,3 +169,35 @@ def test_band_checkboxes_hide_lines_and_refit():
     v.redraw()
     assert v.ax_pow.get_ylim() == (2.5 - 0.3, 4.0 + 0.3)
     plt.close(fig)
+
+
+def test_oura_snapshot_compare_on_fixture_nights():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+    from hub.oura_app.data import LocalStore
+
+    store = LocalStore(dd.DEMO_DIR)                           # sample nights, never data/
+    day = dd.best_oura_day(store)
+    assert day is not None
+    fig = dd.open_oura_snapshot(root=dd.DEMO_DIR, show=False)
+    texts = [t.get_text() for t in fig.texts] + [t.get_text() for ax in fig.axes for t in ax.texts]
+    assert "SAMPLE" in texts
+    assert any("EEG, sleep experts" in t and "43 min" in t for t in texts)          # 42.6 rounds to 43
+    assert any(t.startswith("41 min") and "our model" in t for t in texts)           # 42.6 - 1.6
+    assert any("not yet your headband" in t for t in texts)
+    plt.close(fig)
+
+
+def test_oura_buttons_on_live_and_replay():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    for make in (lambda f: dd.LiveView(f, "adc"), lambda f: dd.ReplayView(f)):
+        fig = plt.figure()
+        v = make(fig)
+        assert v.oura_button.label.get_text() == "Display OURA data"
+        plt.close(fig)

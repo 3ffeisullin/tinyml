@@ -333,6 +333,7 @@ class ReplayView:
             ("model", "Model on the board", False)])
         self.panel.set("model", "int8 neural net, 6.3 KB")
         self.title = fig.text(0.07, 0.95, "XIAO sleep staging: replayed night", fontsize=16, color=INK)
+        self.oura_button = add_oura_button(fig, [0.82, 0.932, 0.16, 0.046])
         self.sub = fig.text(0.07, 0.915, "", fontsize=10, color=INK2)
         self.band_polys = []
         self.band_legend = False
@@ -498,6 +499,7 @@ class LiveView:
         self.sub = fig.text(0.07, 0.915, f"Source: {src}", fontsize=10, color=INK2)
         self.show_eyes = eyes
         self.tone = tone if tone is not None else EyesTone()
+        self.oura_button = add_oura_button(fig, [0.49, 0.932, 0.15, 0.046])
         self.tone_button = None
         if eyes and source != "fake":
             from matplotlib.widgets import Button
@@ -693,6 +695,55 @@ DEMO_DIR = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "oura_de
 DEMO_SOURCE = "Sample nights: Sleep-EDF expert sleep stages, simulated heart rate, HRV and scores"
 OURA_ROWS = {"awake": 3, "REM": 2, "light": 1, "deep": 0}
 OURA_TICKS = ([3, 2, 1, 0], ["Awake", "REM", "Light", "Deep"])
+# "Display OURA data" snapshot (Farid 2026-12-09), marked SAMPLE: Oura deep sleep against EEG-scored deep sleep.
+# No overnight headband recording exists yet, so the EEG side is the Sleep-EDF reference (other people, all ages):
+# sleep experts' mean N3 (R&K S3 + S4) over the 153 Sleep Cassette nights = 42.6 min (median 39; computed 12-09
+# from the PhysioNet hypnograms), and our model + rule A2 on the same nights = experts + bias -1.6 min
+# (reports/deep_sleep_experiments.md, A2 as deployed, cross-validated).
+SLEEP_EDF_DEEP_MIN = 42.6
+SLEEP_EDF_NIGHTS = 153
+MODEL_DEEP_BIAS_MIN = -1.6
+
+
+def best_oura_day(store):
+    """The stored night with the highest Oura sleep score (the snapshot's default), or None."""
+    scores = {r.get("day"): r.get("score") or 0 for r in store.load("daily_sleep").values()}
+    days = {r.get("day") for r in store.sleep() if r.get("type") == "long_sleep" and r.get("sleep_phase_30_sec")}
+    days = [d for d in days if d in scores]
+    return max(days, key=lambda d: (scores[d], d), default=None)
+
+
+def open_oura_snapshot(day=None, root=None, show=True):
+    """Separate window: the Oura night plus the SAMPLE deep-sleep comparison. Returns the figure."""
+    import matplotlib.pyplot as plt
+    from hub.oura_app.config import DATA_DIR
+    from hub.oura_app.data import LocalStore, day_view
+    store = LocalStore(root or DATA_DIR / "live")
+    v = day_view(store, day or best_oura_day(store))
+    fig = plt.figure(figsize=(14, 7.8), facecolor=SURFACE)
+    try:
+        fig.canvas.manager.set_window_title("Oura data (SAMPLE comparison)")
+    except AttributeError:
+        pass
+    OuraView(fig, v, "Farid's ring, via the Oura API v2", compare=True)
+    if show:
+        fig.show()
+    return fig
+
+
+def add_oura_button(fig, rect):
+    """'Display OURA data' button: opens the snapshot window. Keep the returned button referenced."""
+    from matplotlib.widgets import Button
+    b = Button(fig.add_axes(rect), "Display OURA data", color=GRID, hovercolor="#d6d5d0")
+    b.label.set_fontsize(11)
+
+    def clicked(_e):
+        try:
+            open_oura_snapshot()
+        except Exception as exc:                     # never take the live screen down
+            print(f"Oura snapshot failed: {type(exc).__name__}: {exc}")
+    b.on_clicked(clicked)
+    return b
 
 
 def _break_gaps(ts, ys):
@@ -716,16 +767,20 @@ class OuraView:
 
     finished = True
 
-    def __init__(self, fig, v, source):
+    def __init__(self, fig, v, source, compare=False):
         from datetime import timedelta, timezone
         import matplotlib.dates as mdates
         from hub.oura_app.report import day_lines
         self.fig = fig
         off = (v["night"] or {}).get("utc_offset", "+00:00")
         tz = timezone(timedelta(hours=int(off[:3]), minutes=int(off[0] + off[4:])))
-        gs = fig.add_gridspec(4, 3, width_ratios=[3.0, 1.05, 1.05], height_ratios=[1.15, 1, 1, 0.9],
+        gs = fig.add_gridspec(4, 3, width_ratios=[3.0, 1.05, 1.05],
+                              height_ratios=[1.1, 0.8, 0.8, 1.45] if compare else [1.15, 1, 1, 0.9],
                               left=0.06, right=0.99, top=0.85, bottom=0.07, hspace=0.8, wspace=0.12)
         fig.text(0.06, 0.955, f"Oura ring · night ending {v['day']}", color=INK, fontsize=16, weight="bold")
+        if compare:
+            fig.text(0.99, 0.955, "SAMPLE", ha="right", va="center", fontsize=18, weight="bold", color="#ffffff",
+                     bbox=dict(boxstyle="round,pad=0.4", facecolor="#d03b3b", lw=0))
         fig.text(0.06, 0.92, f"{source}. Context only: Oura stages sleep from heart rate, HRV, movement and "
                  "temperature, not EEG; light = N1 + N2.", color=INK2, fontsize=9.5)
         fmt = mdates.DateFormatter("%H:%M", tz=tz)
@@ -760,9 +815,12 @@ class OuraView:
 
         axd = fig.add_subplot(gs[3, 0])
         style_axes(axd, "min")
-        axd.set_title("Deep sleep per night (Oura)", loc="left", color=INK, fontsize=11)
         tr = v["trend"][-30:]
-        if tr:
+        if compare:
+            self._compare(axd, v, tr)
+        else:
+            axd.set_title("Deep sleep per night (Oura)", loc="left", color=INK, fontsize=11)
+        if tr and not compare:
             x = np.arange(len(tr))
             vals = [r["deep_min"] for r in tr]
             axd.bar(x, vals, width=0.6, color=[BOARD if r["day"] == v["day"] else "#9ec3ec" for r in tr])
@@ -790,6 +848,36 @@ class OuraView:
                 y -= 0.03 if sub else 0.038
             if not chunk:
                 axt.text(0, 1, "not pulled yet", color=MUTED, fontsize=9.5, va="top", transform=axt.transAxes)
+
+    @staticmethod
+    def _compare(ax, v, trend):
+        """SAMPLE: deep sleep per night, Oura (this night, Farid's average) vs EEG scoring (Sleep-EDF averages)."""
+        this = (v["summary"] or {}).get("deep_min")
+        mean = float(np.mean([r["deep_min"] for r in trend])) if trend else None
+        bars = [(f"Oura, this night ({v['day']})", this, BOARD),
+                (f"Oura, your average ({len(trend)} nights)", mean, "#9ec3ec"),
+                (f"EEG, sleep experts: Sleep-EDF average ({SLEEP_EDF_NIGHTS} nights)", SLEEP_EDF_DEEP_MIN, "#6a3fb5"),
+                ("EEG, our model + rule A2: same Sleep-EDF nights", SLEEP_EDF_DEEP_MIN + MODEL_DEEP_BIAS_MIN,
+                 "#a98ad8")]
+        bars = [b for b in bars if b[1] is not None]
+        x = np.arange(len(bars))
+        ax.barh(x, [b[1] for b in bars], height=0.6, color=[b[2] for b in bars])
+        ax.set_yticks([])
+        ax.invert_yaxis()
+        top = max(b[1] for b in bars)
+        for xi, b in zip(x, bars):
+            ax.text(b[1] + top * 0.015, xi, f"{b[1]:.0f} min   ·   {b[0]}", va="center", color=INK, fontsize=10)
+        ax.set_xlim(0, top * 2.3)
+        ax.grid(axis="y", visible=False)
+        ax.set_xlabel("deep sleep per night (min)", color=INK2, fontsize=9)
+        ax.set_ylabel("")
+        ratio = (SLEEP_EDF_DEEP_MIN / mean) if mean else None
+        ax.set_title("SAMPLE · deep sleep: Oura vs EEG scoring" + (f"  ·  EEG average {ratio:.1f}× Oura's" if ratio else ""),
+                     loc="left", color=INK, fontsize=11)
+        ax.figure.text(0.60, 0.09, textwrap.fill("SAMPLE comparison. EEG bars: Sleep-EDF reference (other people, "
+                       "all ages; experts' average and our model on the same nights), not yet your headband. An "
+                       "overnight headband recording is the next step.", 62),
+                       ha="left", va="bottom", fontsize=9.5, color=INK2, style="italic")
 
     @staticmethod
     def _series(ax, pts, title, unit, fmt):
@@ -834,7 +922,9 @@ def main():
     l_.add_argument("--no-eyes", action="store_true",
                     help="hide the Eyes: open / closed field and its tone button (emergency off)")
     o = sub.add_parser("oura", help="everything the Oura ring recorded for one night and day")
-    o.add_argument("--day", help="YYYY-MM-DD (default: latest stored night)")
+    o.add_argument("--day", help="YYYY-MM-DD (default: latest stored night; with --compare the best-scored night)")
+    o.add_argument("--compare", action="store_true",
+                   help="the 'Display OURA data' snapshot: SAMPLE deep-sleep comparison with Sleep-EDF EEG averages")
     src = o.add_mutually_exclusive_group()
     src.add_argument("--sandbox", action="store_true", help="Oura's sample data instead of the ring's")
     src.add_argument("--demo", action="store_true",
@@ -861,12 +951,14 @@ def main():
         from hub.oura_app.config import DATA_DIR
         from hub.oura_app.data import LocalStore, day_view
         root = DEMO_DIR if a.demo else DATA_DIR / ("sandbox" if a.sandbox else "live")
-        v = day_view(LocalStore(root), a.day)
+        store = LocalStore(root)
+        v = day_view(store, a.day or (best_oura_day(store) if a.compare else None))
         if not v["day"]:
             sys.exit("No Oura nights stored: run `python -m hub.oura_app pull` first"
                      + (" (or scripts/make_oura_demo.py for --demo)." if a.demo else "."))
         OuraView(fig, v, DEMO_SOURCE if a.demo else
-                 "Oura sandbox (sample data)" if a.sandbox else "Farid's ring, via the Oura API v2")
+                 "Oura sandbox (sample data)" if a.sandbox else "Farid's ring, via the Oura API v2",
+                 compare=a.compare)
         if a.save:
             a.save.parent.mkdir(parents=True, exist_ok=True)
             fig.savefig(a.save, dpi=110, facecolor=SURFACE)
