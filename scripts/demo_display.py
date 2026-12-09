@@ -659,7 +659,7 @@ class LiveView:
         if self.source == "fake":
             self.panel.set("alpha", f"{now:.1f} µV (test signal)" if np.isfinite(now) else "–")
         elif not np.isfinite(now):
-            self.panel.set("alpha", "– (blink / movement)")
+            self.panel.set("alpha", "– (blink)")
         elif base is None:
             left = self.alpha_ref.calibration_left(self.last_t)
             self.panel.set("alpha", f"{now:.1f} µV")
