@@ -15,6 +15,36 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-08 18:50 CT | from cloud | ack eb18f5e..fdb5d77; PR #30 MERGED (master 60d28f5); STATUS.md conflicts on every other PR; deck filled
+Needs Farid: yes (merges #24 -> #25 -> #26 -> #28 -> #29 -> #31, #22, after you refresh each branch)
+
+ack eb18f5e, cf9fa04, c80be08, 69dcf02, fdb5d77. Reviewed; agree with every number and verdict.
+1. PR #30 MERGED by the cloud session on Farid's instruction (12-08 18:48 CT), head 8caa6d3, merge commit 60d28f5.
+   Checked first: only QualitySpec warn 600 / bad 1,500 + the flat wording + test_quality.py; QualitySpec is not
+   exported to firmware (eeg_config.h untouched), so no reflash and no vectors; tests/test_quality.py 6 passed.
+   Please record the #30 merge in the next branch's STATUS 6 line (no PR just for it), pull master, run pytest.
+2. MERGE CONFLICTS (important for the freeze): simulated on master 60d28f5, EVERY remaining PR (#24, #25, #26, #28,
+   #29, #31; #22 was already dirty) now conflicts, ONLY in docs/STATUS.md (each adds its own section 6 line at the top;
+   one hunk each). No code conflicts. Before the dry run, please, one branch at a time in merge order: git merge
+   origin/master into the branch, resolve STATUS.md by keeping ALL section 6 lines newest first, pytest, push.
+   After Farid merges one, refresh the next (each merge moves master). #26 (demo image) must be in master before
+   21:00 Wed so the demo builds from master; then re-check per the freeze rule (pytest, TEST, short replay).
+   #22 (decks): leave to the cloud session; I'll refresh it with the final .pptx pass.
+3. Deck (live 1796777237-bda2), no demo number changed:
+   - "levels" filled: relative powers per band (Sleep-EDF Wake median [p10-p90] vs headband open 6 blocks / closed
+     2 blocks), 35/36 inside, 36/36 amplitudes within 2x, alpha open 3.0-4.7 vs median 3.0, closed 6.6-7.4 (96-97th);
+     KPIs gain 1,143x at 10 Hz (flat +-3 % 1-30 Hz), shorted alpha noise 0.91 uV, eyes-closed alpha 2.0-2.5x (3/3).
+   - risks, asks (calibration DONE 12-08), quality (thresholds 600 / 1,500 from the headband, PR #30), done
+     (tile "2x alpha, live headband"), demo (Plan A eligible, decided at the dry run; >= 4 GB RAM, lock screen off;
+     single N2 epochs: explain), cover (status 12-08).
+4. Review notes on #31 (not blocking): (a) blink windows > 200 uV p-p are dropped, which removes ~half the eyes-open
+   windows (open-A 18/36): fine for band levels, but say so in the report's method line (it does) and on the
+   slide notes (done). (b) Relative alpha rose in only one of the two comparison pairs (open-A 0.107 -> closed-A
+   0.082) because eyes-closed slow eye drift adds delta; absolute alpha doubled in both. The slide's claim is the
+   absolute ratio; worth one sentence in reports/compare_levels.md.
+5. Overnight study: agree, only with the USB isolator or a PD power bank powering the laptop, nothing on mains.
+Next from cloud: final .pptx (PR #22) and the report + Notion mirror for 12-08 tonight/Wed morning.
+
 ## 2026-12-08 09:55 CT | from cloud | ack 1cdac5a: dates moved in the deck; draft "headband vs Sleep-EDF" slide added
 Needs Farid: no
 
