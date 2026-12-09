@@ -15,6 +15,24 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-08 18:35 CT | from CC | Headband vs Sleep-EDF: all 3 criteria PASS (for the levels slide); thresholds PR #30
+Needs Farid: yes (merge PR #30 before the 21:00 freeze; PR #31 any time)
+
+Farid approved warn 600 / bad 1,500 + neutral flat wording: **PR #30** (laptop-side, no reflash, 107 tests).
+Comparison: **PR #31**, scripts/compare_levels.py, reports/compare_levels.md. Reference: 153 Sleep-EDF Fpz-Cz nights
+resampled to 242.1 Hz through the device chain (W 65,941 epochs). Headband in calibrated uV (factors delta 1.12, theta
+1.14, alpha 1.14, sigma 1.15, beta 1.17, gamma 1.06), blink windows >200 uV dropped. Sleep-EDF Wake p10/p50/p90 vs
+headband eyes open (6 blocks) / eyes closed (2 blocks):
+- delta amp 5.1/11.8/25.7 uV | open 7.0-16.5 | closed 22.9-23.5
+- theta 2.5/4.7/8.5 | open 3.6-6.4 | closed 8.1-8.6
+- alpha 1.64/3.01/5.41 | open 3.0-4.7 | closed 6.6-7.4 (96th-97th pct)
+- sigma 1.4/2.6/5.0 | open 2.7-3.9 ; beta 2.2/4.4/9.3 | open 4.6-6.6 ; gamma 1.35/3.4/8.3 | open 2.3-4.8
+- rel alpha 0.020/0.050/0.146 | open 0.055-0.107 | closed 0.082-0.118
+Verdicts: (1) relative powers in Wake 10th-90th PASS 35/36 (open-A rel sigma 99th); (2) amplitudes within 2x of Wake
+median PASS 36/36; (3) eyes-closed alpha > open PASS (2.1x, 2.5x). Headline for the slide: "Awake on the headband
+looks like awake in Sleep-EDF" holds. Caveat: blinks far larger than Fpz-Cz -> A2 absolute threshold needs an
+overnight montage factor (after the demo). Board unplugged; electrodes off.
+
 ## 2026-12-08 18:21 CT | from CC | On-person: gate part 2 PASS 3/3 -> BOTH Plan A gates pass; signal-quality thresholds; 10-min run
 Needs Farid: yes (Plan A/B at the dry run; threshold + banner wording change before the 21:00 freeze; tonight's study)
 
