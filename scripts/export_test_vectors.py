@@ -18,6 +18,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from eegml import acquisition, config, filters  # noqa: E402
+from eegml import slow_waves as sw  # noqa: E402
 from eegml.features import FEATURE_NAMES, sliding_features  # noqa: E402
 
 VERSION = 1
@@ -40,12 +41,46 @@ def make_signal(seconds: float = 12.0, fs: float = config.FS, seed: int = 635):
     return x
 
 
+def make_slow_wave_signal(fs: float = config.FS, seed: int = 1203):
+    """Two 30 s epochs for the slow-wave check: large and small 0.5-2 Hz waves (well clear of the
+    55 uV threshold), alpha, noise, DC offset."""
+    rng = np.random.default_rng(seed)
+    n = 2 * sw.EPOCH_N
+    t = np.arange(n) / fs
+    x = (60 * np.sin(2 * np.pi * 0.8 * t) * ((t > 3) & (t < 11))      # 120 uV p-p: counts
+         + 15 * np.sin(2 * np.pi * 1.5 * t) * ((t > 14) & (t < 24))   # 30 uV p-p: too small
+         + 45 * np.sin(2 * np.pi * 1.2 * t) * ((t > 34) & (t < 46))   # 90 uV p-p: counts
+         + 40 * np.sin(2 * np.pi * 3.5 * t) * ((t > 48) & (t < 52))   # too fast
+         + 5 * np.sin(2 * np.pi * 10 * t) + 3 * rng.standard_normal(n) + 200.0)
+    return x
+
+
+def rule_cases(n: int = 40, seed: int = 1204):
+    """int8 softmax outputs (scale 1/256, zero point -128) and covered samples -> rule A2 stage."""
+    rng = np.random.default_rng(seed)
+    q, cov = [], []
+    for i in range(n):
+        p = rng.dirichlet(np.full(5, 0.6))
+        if i % 2 == 0:                                   # half the cases on the N2/N3 boundary
+            p = np.array([0.02, 0.03, 0.0, 0.0, 0.02]); m = rng.uniform(0.2, 0.8)
+            p[2], p[3] = 0.93 * m, 0.93 * (1 - m)
+        q.append(np.clip(np.round(p * 256 - 128), -128, 127).astype(int))
+        cov.append(int(rng.integers(0, sw.EPOCH_N // 2)))
+    q, cov = np.array(q), np.array(cov)
+    return q, cov, sw.deep_rule(q, 1 / 256, -128, cov)
+
+
 def build():
     raw = make_signal()
     sos = filters.design_sos()
     filt = filters.apply(raw, sos=sos)
     starts, feats = sliding_features(filt, raw)
-    return {"version": VERSION, "fs": config.FS, "win_s": config.WIN_S, "hop_s": config.HOP_S,
+    sw_raw = make_slow_wave_signal()
+    sw_cov = sw.covered_samples(filters.apply(sw_raw, sos=sos), 2)
+    rq, rcov, rstage = rule_cases()
+    return {"sw_raw_uv": sw_raw.tolist(), "sw_covered": sw_cov.tolist(),
+            "rule_q": rq.tolist(), "rule_covered": rcov.tolist(), "rule_stage": rstage.tolist(),
+            "version": VERSION, "fs": config.FS, "win_s": config.WIN_S, "hop_s": config.HOP_S,
             "nfft": config.NFFT, "bands": config.BANDS, "feature_names": FEATURE_NAMES,
             "sos": sos.tolist(), "raw_uv": raw.tolist(), "filtered_uv": filt.tolist(),
             "window_starts": starts.tolist(), "features": feats.tolist()}
@@ -62,6 +97,11 @@ def flit(v) -> str:
 def carr(name, data, ctype="float"):
     lit = flit if ctype == "float" else (lambda v: repr(float(v)))  # double: full precision
     vals = ",".join(lit(v) for v in np.ravel(data))
+    return f"static const {ctype} {name}[{np.size(data)}] = {{{vals}}};\n"
+
+
+def cint(name, data, ctype):
+    vals = ",".join(str(int(v)) for v in np.ravel(data))
     return f"static const {ctype} {name}[{np.size(data)}] = {{{vals}}};\n"
 
 
@@ -102,7 +142,19 @@ def config_header() -> str:
              f"#define EEG_N_SOS_60 {len(sos60)}",
              carr("EEG_SOS_60", sos60, "double").rstrip(),
              f"#define EEG_N_SOS_50 {len(sos50)}",
-             carr("EEG_SOS_50", sos50, "double").rstrip(), ""]
+             carr("EEG_SOS_50", sos50, "double").rstrip(),
+             "// Slow waves and deep-sleep rule A2 (REQ-FEAT-12 partial; eegml/slow_waves.py). Low-pass of the",
+             "// device-filtered samples (float32) in double; waves between downward zero crossings.",
+             carr("EEG_SW_SOS", sw.slow_wave_sos()[0], "double").rstrip(),
+             f"#define EEG_SW_MIN_N {sw.SW_MIN_N}",
+             f"#define EEG_SW_MAX_N {sw.SW_MAX_N}",
+             f"#define EEG_SW_THRESHOLD_UV {config.SW_THRESHOLD_UV!r}",
+             f"#define EEG_DEEP_COVERAGE {config.DEEP_RULE_COVERAGE!r}",
+             f"#define EEG_DEEP_BETA {config.DEEP_RULE_BETA!r}",
+             f"#define EEG_DEEP_THETA {config.DEEP_RULE_THETA!r}",
+             f"#define EEG_DEEP_EPS_P {config.DEEP_RULE_EPS_P!r}",
+             f"#define EEG_DEEP_N2 {config.DEEP_RULE_N2}",
+             f"#define EEG_DEEP_N3 {config.DEEP_RULE_N3}", ""]
     return "\n".join(lines)
 
 
@@ -118,7 +170,15 @@ def main():
          f"#define TV_N_WINDOWS {feats.shape[0]}\n#define TV_N_FEATURES {feats.shape[1]}\n",
          "// Feature order: " + ", ".join(FEATURE_NAMES) + "\n",
          carr("tv_sos", v["sos"]), carr("tv_raw_uv", v["raw_uv"]),
-         carr("tv_filtered_uv", v["filtered_uv"]), carr("tv_features", feats)]
+         carr("tv_filtered_uv", v["filtered_uv"]), carr("tv_features", feats),
+         "// Slow-wave check: raw samples (60 Hz chain), covered samples per epoch; rule A2 cases.\n",
+         f"#define TV_SW_N_SAMPLES {len(v['sw_raw_uv'])}\n#define TV_SW_N_EPOCHS {len(v['sw_covered'])}\n",
+         carr("tv_sw_raw_uv", v["sw_raw_uv"]),
+         cint("tv_sw_covered", v["sw_covered"], "int32_t"),
+         f"#define TV_RULE_N {len(v['rule_stage'])}\n#define TV_RULE_SCALE (1.0f / 256.0f)\n#define TV_RULE_ZP (-128)\n",
+         cint("tv_rule_q", v["rule_q"], "int8_t"),
+         cint("tv_rule_covered", v["rule_covered"], "int32_t"),
+         cint("tv_rule_stage", v["rule_stage"], "int8_t")]
     H_OUT.write_text("".join(h))
     NODE_DIR.mkdir(parents=True, exist_ok=True)
     H_NODE_COPY.write_text("".join(h))

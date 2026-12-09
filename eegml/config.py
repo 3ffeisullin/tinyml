@@ -83,8 +83,9 @@ PILL_GAIN = 1000.0
 @dataclass(frozen=True)
 class QualitySpec:
     flat_ptp_uv: float = 2.0          # below: flat line (Pill unpowered, inputs shorted, lead cut)
-    high_ptp_warn_uv: float = 200.0   # above: blink or movement (forehead EEG is mostly < 150 uV)
-    high_ptp_bad_uv: float = 500.0    # above: electrode off, cable tug or Pill saturating
+    high_ptp_warn_uv: float = 600.0   # above: blink or movement. Headband 12-08 (board units): good contact
+                                      # 255-280 median, p90 500-620 with natural blinks; 200 flagged half of it
+    high_ptp_bad_uv: float = 1500.0   # above: electrode off, cable tug or front end saturating (tap 1,600-3,300)
     line_warn: float = 0.5            # mains power / 0.5-30 Hz power
     line_bad: float = 2.0             # mains dominates: electrode loose or not on skin
     clip_warn: float = 0.0            # any sample within 2 % of ADC full scale
@@ -96,3 +97,24 @@ class QualitySpec:
 
 
 QUALITY = QualitySpec()
+
+
+# REQ-FEAT-12 (partial), deep-sleep rule A2 (Stage 2, approved by Farid 2026-12-03; experiments in
+# reports/deep_sleep_experiments.md, Sleep-EDF Fpz-Cz only). Slow waves: the device-filtered signal (kept
+# as float32, as on the board) is low-passed below SW_LP_HZ; a wave runs from one downward zero crossing
+# to the next and counts if it lasts SW_MIN_S..SW_MAX_S (0.5-2 Hz) and its peak-to-peak exceeds
+# SW_THRESHOLD_UV. A wave is credited to the epoch in which it ends; the epoch's slow-wave fraction is
+# min(covered samples / epoch samples, 1). Rule, applied to the int8 model output: among epochs whose
+# argmax is N2 or N3, N3 if ln(max(P3, eps) / max(P2, eps)) + beta * (fraction - coverage) > theta,
+# else N2; P dequantised from the int8 output. 55 uV, not AASM's 75 uV: 75 uV is defined on
+# frontal-mastoid leads and is too strict on Fpz-Cz. Live headband use needs PILL_GAIN calibration and
+# an Fp1-M -> Fpz-Cz amplitude mapping first (post-demo).
+SW_LP_HZ = 2.0
+SW_LP_ORDER = 2                 # one biquad
+SW_MIN_S, SW_MAX_S = 0.5, 2.0
+SW_THRESHOLD_UV = 55.0
+DEEP_RULE_COVERAGE = 0.2        # the R&K / AASM 20 % of the epoch
+DEEP_RULE_BETA = 20.0
+DEEP_RULE_THETA = 1.0
+DEEP_RULE_EPS_P = 1e-4          # shared probability floor for ln(P3 / P2)
+DEEP_RULE_N2, DEEP_RULE_N3 = 2, 3   # stage indices (W, N1, N2, N3, REM)
