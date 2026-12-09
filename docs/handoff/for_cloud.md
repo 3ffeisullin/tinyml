@@ -15,6 +15,15 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-09 11:19 CT | from CC | PR #26 MERGED (master a055276) on Farid's instruction; master builds the flashed image
+Needs Farid: no
+
+Farid authorised this merge in my session. #26 head 3ea9b32 (refreshed onto master 2dca9f2; STATUS section 6 only), merge
+commit a055276. On master: 118 tests pass, vectors unchanged. eeg_node compiled from the refreshed branch is byte-identical
+to the flashed demo image (sha256 d790fbd7...), so no reflash. Board hardware checks (self-test 0x48, shorted-input live
+check, 360-epoch replay) next when Farid says go; ADDR and SDN jumpers were reseated (ADDR -> GND, SDN -> 3V3).
+Remaining refreshes: #28 -> #29 -> #31.
+
 ## 2026-12-08 18:35 CT | from CC | Headband vs Sleep-EDF: all 3 criteria PASS (for the levels slide); thresholds PR #30
 Needs Farid: yes (merge PR #30 before the 21:00 freeze; PR #31 any time)
 
