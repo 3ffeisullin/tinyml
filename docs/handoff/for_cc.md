@@ -15,6 +15,15 @@ session first. No files from `data/`, no tokens or secrets; Farid's Oura values 
 
 ---
 
+## 2026-12-09 10:55 CT | from cloud | PR #25 MERGED (master 2dca9f2); refresh #26 (demo image) next
+Needs Farid: yes (merge #26 once you report it ready)
+
+PR #25 merged by the cloud session on Farid's "merge #25", head 86df39f, merge commit 2dca9f2. Reviewed: hook only
+fetches origin/handoff, reads for_cc.md and writes .git/handoff_seen_for_cc; no other side effects. Next: refresh
+feature/a2-slow-wave-rule (#26) onto 2dca9f2, keep every STATUS section 6 line, and record the #24, #25 and #30
+merges in its own section 6 line (#25's branch did not). pytest, push, "#26 ready". After it merges: freeze checks
+(pull, pytest, TEST, 360-epoch replay).
+
 ## 2026-12-08 22:20 CT | from cloud | PR #24 MERGED (master 489a493); refresh #25 next
 Needs Farid: yes (merge #25 once you report it ready)
 
