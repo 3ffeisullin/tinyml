@@ -72,6 +72,7 @@ ALPHA_COLOUR = BAND_COLOURS[2]
 # uses the placeholder PILL_GAIN 1000) divided by the alpha-band factor from the 12-08 AD8232 sweep
 # (docs/bringup.md: G ~1,140 in the alpha band). Smoothed as the median of the clean windows in the last 5 s.
 ALPHA_UV_FACTOR = 1.14
+EYES_COLOUR = "#6a3fb5"
 ALPHA_SMOOTH_S = 5
 # Status palette (dataviz reference; reserved for state, always paired with an icon and a word).
 STATUS_STYLE = {"ok": ("✓", "Signal OK", "#0ca30c", "#ffffff"),
@@ -447,7 +448,7 @@ class LiveView:
         style_axes(self.ax_pow, "log10 power (µV²)")
         self.ax_pow.set_title("Band power, each 1 s window (last 2 minutes)", loc="left", color=INK, fontsize=11)
         style_axes(self.ax_alpha, "alpha amplitude (µV)")
-        self.ax_alpha.set_title("Alpha (8.5–11.5 Hz), 5 s smoothing: rises with eyes closed   ·   dashed = eyes-open level",
+        self.ax_alpha.set_title("Alpha (8.5–11.5 Hz), 5 s smoothing   ·   dashed = eyes-open level   ·   purple = Eyes field",
                                 loc="left", color=INK, fontsize=11)
         self.ax_alpha.set_xlabel("seconds (0 = now)", color=INK2, fontsize=9)
         self.ax_pow.set_xlim(-self.WINDOW_S, 0)
@@ -461,6 +462,16 @@ class LiveView:
         self.alpha_raw, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=0.8, alpha=0.3)
         self.alpha_line, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=2.5)
         self.alpha_base = self.ax_alpha.axhline(np.nan, color=INK2, lw=1.3, ls="--")
+        # Two-state Eyes trace (no sound): a step line on its own scale, high = closed, low = open,
+        # gaps while calibrating or unsure.
+        self.ax_eyes = self.ax_alpha.twinx()
+        self.ax_eyes.set_ylim(-0.6, 4.2)
+        self.ax_eyes.set_yticks([0, 1], ["open", "closed"])
+        self.ax_eyes.tick_params(axis="y", colors=EYES_COLOUR, labelsize=9, length=0)
+        for side in ("top", "right", "left", "bottom"):
+            self.ax_eyes.spines[side].set_visible(False)
+        self.eyes_line, = self.ax_eyes.plot([], [], color=EYES_COLOUR, lw=2.2, drawstyle="steps-post")
+        self.ax_eyes.set_visible(eyes and source != "fake")
         self.blink_marks, = self.ax_alpha.plot([], [], ls="", marker="|", ms=7, color=MUTED,
                                                transform=self.ax_alpha.get_xaxis_transform())
         self.hyp_line, = self.ax_hyp.plot([], [], color=BOARD, lw=2, drawstyle="steps-post")
@@ -497,6 +508,7 @@ class LiveView:
         self._shades = []
         self.win_bad = deque(maxlen=self.WINDOW_S * 2)
         self.win = deque(maxlen=self.WINDOW_S * 2)
+        self.eyes_hist = deque(maxlen=self.WINDOW_S * 2)   # reported Eyes value per window (trace)
         self.stages = {}
         self.started = None
         self.last_t = 0.0
@@ -511,8 +523,11 @@ class LiveView:
             self.win_bad.append(wq.level == "bad")
             self.alpha_ref.add_window(ev[1], ev[2][2], ev[4], bad=wq.level == "bad")
             if self.show_eyes and self.source != "fake":
-                self.eyes.add_window(ev[1], ev[2][2], ev[4], bad=self.quality.status(now)[0] == "bad",
-                                     logp_delta=ev[2][0])
+                level = self.quality.status(now)[0]
+                self.eyes.add_window(ev[1], ev[2][2], ev[4], bad=level == "bad", logp_delta=ev[2][0])
+                self.eyes_hist.append(eyes_label(self.source, level, self.eyes.state))
+            else:
+                self.eyes_hist.append("–")
         elif kind == "out":
             self.stages[ev[1]] = ev[2]
         elif kind == "stat":
@@ -594,6 +609,9 @@ class LiveView:
         self.alpha_raw.set_data(t, np.where(clean, amp, np.nan))
         self.alpha_line.set_data(t, smooth)
         self.blink_marks.set_data(t[~clean], np.full((~clean).sum(), 0.97))
+        if self.ax_eyes.get_visible() and len(self.eyes_hist) == len(t):
+            ey = np.array([{"open": 0.0, "closed": 1.0}.get(x, np.nan) for x in self.eyes_hist])
+            self.eyes_line.set_data(t, ey)
         base = None if self.alpha_ref.baseline is None else self.alpha_ref.baseline / ALPHA_UV_FACTOR
         self.alpha_base.set_ydata([np.nan if base is None else base] * 2)
         top = np.nanmax(np.r_[smooth, base or 0, 1.0])
@@ -777,6 +795,7 @@ def main():
     l_.add_argument("--port", default="COM5")
     l_.add_argument("--seconds", type=float, default=0, help="stop after this long (0 = until the window closes)")
     l_.add_argument("--log", type=Path, help="also write every board line, with the laptop's time, to this file")
+    l_.add_argument("--tone", action="store_true", help="start with the eyes-closed tone on (the button still switches it)")
     l_.add_argument("--no-eyes", action="store_true",
                     help="hide the Eyes: open / closed field and its tone button (emergency off)")
     o = sub.add_parser("oura", help="everything the Oura ring recorded for one night and day")
@@ -829,6 +848,8 @@ def main():
         th = threading.Thread(target=replay_source, args=(q, stop, a.subject, a.max_epochs, a.port, delay), daemon=True)
     else:
         view = LiveView(fig, a.source, eyes=not a.no_eyes)
+        if a.tone and view.tone_button is not None:
+            view.toggle_tone()
         th = threading.Thread(target=live_source, args=(q, stop, a.port, a.source, a.log), daemon=True)
     th.start()
     t_start = time.time()
