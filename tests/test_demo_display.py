@@ -275,6 +275,6 @@ def test_calibration_waits_for_calm_windows_message():
         lp = math.log10(3.0 ** 2 * 128.0)
         v.on(("win", float(t), [lp, 3.5, lp, 3.2, 3.6, 2.9], 0.1, 450.0, 0.001, 0.0))
     v.redraw()
-    assert "Waiting for a calm signal: 0 of 15 clean windows" in v.panel.note.get_text()
+    assert "Waiting for a calm signal: 0 of 15 clean windows" in v.panel.note.get_text().replace("\n", " ")
     assert v.panel.vals["eyes"].get_text() == "calibrating…"
     plt.close(fig)
