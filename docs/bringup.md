@@ -356,3 +356,57 @@ alpha 1.14, sigma 1.15, beta 1.17, gamma 1.06.
 - **Gate part 1 final: PASS.** Shorted-input alpha noise = 1.037 x 1,000 / 1,143 = **0.91 µV** (<= ~1 µV).
 - Deep sleep: 1-2 Hz passed at 97-99 %, 0.5 Hz at ~79 %: slow waves at 0.5-1 Hz read up to ~20 % small on this board
   (A2 counts 0.5-2 Hz waves over 55 µV); correct the A2 threshold after the demo, with the overnight montage factor.
+
+## On-person checks 12-08 (Farid; laptop on battery; all bench equipment disconnected)
+
+Electrodes (gel): **blue (LA) -> Fp1**, **black (RA) -> right mastoid**, **red (RL) -> left mastoid**. Demo image C0 + A2,
+nothing flashed, no code changed. Values in calibrated µV at the electrode (board µV / per-band factor from the sweep;
+peak-to-peak / 1.14). Logs `data/person_*_2026-12-08.txt` (git-ignored). All runs 242.1 Hz, 0 missed, 0 I2C errors,
+no clipping, mains ratio <= 0.002 (no hum on battery).
+
+**Blink test (2 min):** baseline 45-90 µV p-p; deliberate blinks 500-830 µV, natural blinks 430-520 µV (6-10x
+baseline). Resting eyes-open delta 13.4 µV, alpha 2.9 µV (Sleep-EDF Wake medians 12 / 2.9 µV). Board staged W W W W.
+
+**Eyes open / closed alpha (gate part 2), 3 tries** (clean windows: first 8 s after each switch and blink windows
+> 200 µV p-p dropped; one-sided Mann-Whitney):
+
+| Try | alpha open | alpha closed | ratio | p | relative alpha open -> closed |
+|---|---|---|---|---|---|
+| 1 (30 s blocks) | 2.9 µV | 5.8 µV | 2.0x | - | 0.039 -> 0.060 |
+| 2 (45 s) | 3.43 µV | 7.15 µV | 2.08x | 5e-6 | 0.079 -> 0.068 |
+| 3 (45 s) | 3.04 µV | 6.79 µV | 2.23x | 4e-9 | 0.051 -> 0.072 |
+
+**Gate part 2 (alpha up in >= 2 of 3 tries): PASS, 3/3** on alpha amplitude (relative alpha 2/3: eyes-closed slow
+eye drift adds delta). Board staged all 6 epochs W. Plot `data/person_alpha_2026-12-08.png`.
+**Plan A gate: part 1 PASS (0.91 µV), part 2 PASS (3/3). Plan A eligible; Farid decides at the dry run.**
+
+**Signal-quality checks (section 7), redo with a capture that writes each line as it arrives** (the first attempt
+lost its per-window data: `live_log.py` saves only on normal exit). Peak-to-peak in board units (what the banner uses),
+median / p90 / max:
+
+| Item | p-p | mains | Note |
+|---|---|---|---|
+| Baseline, good contact | 255 / 503 / 2,616 | 0.002 | natural blinks push most windows over the current 200 / 500 thresholds |
+| Blue (LA) off | **0 (flat)** / 4,697 / 5,230 | 0.056 | the AD8232 output parks: caught by the **flat-signal** check, spikes at unsnap / snap |
+| Recovery | 345 / 618 / 2,323 | 0.001 | electrode settles for ~1 min (more slow drift) |
+| Black (RA) off | **0 (flat)** / 3,168 / 4,067 | 0.029 | same |
+| Cable tap | **1,595** / 3,229 / 3,329 | 0.005 | all bands up; first attempt: this epoch was **staged N3** |
+| Chew | 159 / 518 / 918 | 0.003 | beta / gamma up (7.7 / 5.9 µV vs 4.9 / 2.5) but not caught: banner has no muscle check |
+| Final baseline | 278 / 535 / 850 | 0.001 | like baseline |
+
+Banner outcome (good contact OK / lead off bad / tap warn+bad): current warn 200 / bad 500: 41-48 % / 88-91 % / 100 %;
+**proposed warn 600 / bad 1,500: 95-97 % / 80-91 % / 99 %**; warn 800 / bad 2,000: 97-99 % / 75-91 % / 99 %.
+Proposal (Farid to decide before the freeze): `QualitySpec` warn 600 / bad 1,500 and the neutral flat-signal wording
+("check the front end's power and electrode leads"); laptop-side only, no reflash. After the demo: a beta/gamma
+(muscle) check and LO+/LO- for lead-off.
+
+**10-minute end-to-end run on the demo screen** (`demo_display.py live --source adc`, window on screen): 242.10 Hz,
+0 / 0 / 0, 0 % clipped, mains 0.00. Stages W throughout except 2 single N2 epochs (~3 and ~7 min; very still, relaxed,
+eyes open). Eyes closed ~1 min at the end: relative alpha 0.3-0.58 on screen (from 0.05-0.3). Screenshot
+`data/person_e2e_10min_2026-12-08.png`. **The window froze near the end: free RAM was 1.17 GB** (board unaffected, 0
+missed); the process did not close itself and was ended by hand. Demo: free >= 4 GB first (close Chrome etc.).
+A first attempt ended after ~5 min with movement and the window closed (no data).
+
+**Safety note:** the laptop charger was found plugged in (AC, 76 %) while the electrodes were on, between the alpha
+test and the signal-quality redo; unplugged at once. From then on the power state was checked before each item.
+Laptop on battery or the USB isolator with electrodes on, every time (REQ-SAFE).
