@@ -584,7 +584,10 @@ class LiveView:
             return
         v = np.array([[r[1][i] for i in shown] for r in self.win], dtype=float)
         if np.isfinite(v).any():
-            self.ax_pow.set_ylim(np.nanmin(v) - 0.3, np.nanmax(v) + 0.3)
+            lo, hi = np.nanmin(v), np.nanmax(v)
+            # a little more room at the top only (Farid 12-09: flat lines looked clamped); about 6 % less
+            # height for the data than the old +-0.3, so the lines keep almost all of their spread
+            self.ax_pow.set_ylim(lo - 0.3, hi + 0.3 + 0.07 * (hi - lo))
 
     def toggle_tone(self):
         on = self.tone.toggle()
