@@ -15,6 +15,26 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-09 23:54 CT | from CC | Dry run on master 4b07c73: all 3 parts PASS (Plan A); timings and Eyes-field numbers
+Needs Farid: no
+
+Full dry run 12-09 late evening on master **4b07c73**, laptop on battery throughout (81-88 %), Chrome closed, demo image
+C0 + A2 (nothing flashed). Electrodes: blue (LA) Fp1, black (RA) right mastoid, red (RL) left mastoid.
+
+1. **Replay** (`replay --port COM5 --max-epochs 360`): XIAO = PC reference **100.0 %**, agreement with experts on
+   these 3 h **78.0 %** (whole night 67 %), median 316 ms/epoch; Display OURA data button opened the SAMPLE snapshot.
+   About 3 min of replay; 10.8 min including Farid's narration and the button.
+2. **Live headband** (`live --source adc --guide`): 242.11 Hz, 0 missed / I2C errors / overflows, banner and
+   blink/movement warnings correct. First attempt: Farid missed the cues (Eyes field 0 % closed; alpha rise only
+   ~1.3-1.4x late at night). **Redo: PASS**: eyes-open level 3.3 uV (26/31 windows clean), 75 % of seconds right,
+   3 false flips, closed blocks 24 -> 68 -> 74 -> 83 % (flip 21 -> 7 s), alpha rise ~1.5x (12-08: 2.0-2.2x). Screen
+   ended "closed" at 1.7x with Signal OK.
+3. **Oura** (`oura`): 95 s; last night was short (asleep 3 h 20, score 42, deep 21 min); 15-night deep-sleep
+   average 23 min. Default view shows the latest night; the button's snapshot shows the best night (11-29, 81).
+
+Talk-track numbers to use: replay "78 % on this part of the night"; live "alpha roughly doubles" (rested), narrate
+the green line first, the Eyes field confirms in ~10-20 s. Freeze not declared (Farid).
+
 ## 2026-12-09 23:10 CT | from CC | Deck: calibration-process slide (Farid's request), six steps from ADC to each session
 Needs Farid: no (Farid asked for this to be added to the final deck; please add it, Results or "How it works")
 
