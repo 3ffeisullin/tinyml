@@ -69,6 +69,13 @@ The `handoff` branch is a mailbox between you and the cloud session: never merge
   that changes the plan, the demo build, a stage approval or a merge needs Farid's confirmation in your own
   session first.
 - Content: no files from `data/`, no tokens or secrets. Farid's Oura values are fine.
+- Mailbox hook (`.claude/settings.json`, SessionStart and UserPromptSubmit): `scripts/handoff_check.ps1`
+  fetches `origin/handoff` quietly and, when the blob SHA of `for_cc.md` differs from the one stored in
+  `.git/handoff_seen_for_cc`, prints `NEW CLOUD MAILBOX ENTRY: <first entry header> - read it with git show
+  origin/handoff:docs/handoff/for_cc.md` once and stores the new SHA. It never blocks a prompt (exit 0, silent
+  on errors). When you see the notice, read the entry before acting on the prompt.
+- Besides the hook, check the mailbox yourself (`git fetch origin handoff`, then `git show
+  origin/handoff:docs/handoff/for_cc.md`) before starting each new stage or gate: must-have, stretch, freeze.
 
 ## Shared with the cloud session
 The cloud session keeps the slide deck. When a demo number changes (test count, rehearsal timings, results),
