@@ -1,6 +1,6 @@
 # Deep sleep (N3): what it is, how well it can be measured, and where we stand
 
-Research note for the first demo (2026-12-04, moved from 11-27), where deep sleep is the lead topic. By Claude Code (laptop),
+Research note for the first demo (Wednesday 2026-12-09; moved from 11-27 and 12-04), where deep sleep is the lead topic. By Claude Code (laptop),
 2026-11-22. Results from this repo are reproducible with the scripts named; outside facts carry a source.
 
 ## 0. Why deep sleep is the lead topic
@@ -104,9 +104,10 @@ Both are cheap on the XIAO (two extra biquads plus a few counters per sample).
 1. **Before the demo (no hardware needed):** show deep sleep on replayed Sleep-EDF nights with the per-night error
    stated honestly ("typically within about 25 min of sleep experts; experts themselves disagree on a third of
    deep-sleep epochs"). The display already shows the replayed hypnogram.
-2. **REQ-FEAT-12 slow-wave and spindle features** on Sleep-EDF; judge on deep-sleep minutes and macro F1; then decide
+2. **REQ-FEAT-12 slow-wave and spindle features** on Sleep-EDF (started 2026-12-03 after the readout asked for a
+   lower per-night deep-sleep error; results Sun 12-06, `reports/deep_sleep_experiments.md`); judge on deep-sleep minutes and macro F1; then decide
    on the mixed scaling of §4.
-3. **Bench calibration of `PILL_GAIN`** when the parts arrive (Tuesday 2026-12-01), so device µV are real.
+3. **Bench calibration of `PILL_GAIN`** when the parts arrive (they did not come on 12-01; date unknown), so device µV are real.
 4. **Oura comparison** (task 5): Oura's sleep periods give deep-sleep seconds and a 5-minute hypnogram
    (`deep_sleep_duration`, `sleep_phase_5_min` with 1 = deep), so a night on the headband can be compared with the
    ring's deep sleep. The ring is not the reference (see §2), and Oura's API terms restrict AI processing of its data
