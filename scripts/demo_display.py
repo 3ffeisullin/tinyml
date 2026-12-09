@@ -17,8 +17,9 @@ Three views:
           no data); bad stretches are tinted red, and epochs staged mostly from bad signal
           are hatched in the hypnogram. The alpha plot shows alpha amplitude in µV (5 s smoothing,
           blinks marked and left out) against a dashed eyes-open level from the first ~35 s (keep
-          eyes open then); the panel shows it and the ratio. --eyes adds the experimental
-          "Eyes: open / closed" field (eegml/eyes.py; not reliable enough for the demo yet).
+          eyes open then); the panel shows it and the ratio. The "Eyes: open / closed" field
+          (eegml/eyes.py, alpha x delta vs the same eyes-open start; Fp1 electrode) is always shown;
+          the "Tone" button plays a soft tone while it shows closed. --no-eyes hides both.
 
   oura    Everything the Oura ring recorded for one night and day (task 5): Oura's 30 s
           hypnogram, heart rate and HRV through the night, deep sleep per night, and every
@@ -118,6 +119,60 @@ def eyes_label(source: str, level: str, state: str, left_s: float = 0.0) -> str:
     return state
 
 
+class EyesTone:
+    """Soft continuous tone while the Eyes field shows "closed" (Farid 2026-12-09), switched by a button.
+
+    Windows only (winsound): a 1 s, 440 Hz sine WAV (whole cycles, so the loop has no click) looped
+    asynchronously. Elsewhere, or with play=None, it only keeps its state (tests)."""
+
+    HZ, SECONDS, LEVEL = 440, 1.0, 0.18
+
+    def __init__(self, play="auto"):
+        self.enabled = False
+        self.playing = False
+        if play == "auto":
+            play = self._winsound_player()
+        self._play = play
+
+    @classmethod
+    def _winsound_player(cls):
+        try:
+            import tempfile
+            import wave
+            import winsound
+        except ImportError:
+            return None
+        n = int(44100 * cls.SECONDS)
+        x = (cls.LEVEL * 32767 * np.sin(2 * np.pi * cls.HZ * np.arange(n) / 44100)).astype("<i2")
+        path = Path(tempfile.gettempdir()) / "xiao_eyes_tone.wav"
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(44100)
+            w.writeframes(x.tobytes())
+
+        def play(on):
+            if on:
+                winsound.PlaySound(str(path), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
+            else:
+                winsound.PlaySound(None, 0)
+        return play
+
+    def toggle(self):
+        self.enabled = not self.enabled
+        if not self.enabled:
+            self.update(False)
+        return self.enabled
+
+    def update(self, closed: bool):
+        """Call on every redraw with whether the Eyes field currently shows "closed"."""
+        want = self.enabled and closed
+        if want != self.playing:
+            self.playing = want
+            if self._play:
+                self._play(want)
+
+
 # ---------------------------------------------------------------- sources (background threads)
 def replay_source(q: queue.Queue, stop: threading.Event, subject: int, max_epochs: int, port: str,
                   epoch_delay: float):
@@ -167,7 +222,8 @@ def replay_source(q: queue.Queue, stop: threading.Event, subject: int, max_epoch
 LIVE_COMMANDS = {"fake": "LIVE FAKE", "adc": "LIVE ADC", "adc-se": "LIVE ADC SE"}
 
 
-def live_source(q: queue.Queue, stop: threading.Event, port: str, source: str):
+def live_source(q: queue.Queue, stop: threading.Event, port: str, source: str, log=None):
+    logf = None
     try:
         import serial
         with serial.Serial(port, 115200, timeout=0.5) as p:
@@ -186,14 +242,23 @@ def live_source(q: queue.Queue, stop: threading.Event, port: str, source: str):
                     break
             p.write((LIVE_COMMANDS[source] + "\n").encode())
             q.put(("started", time.time()))
+            if log:                                  # every board line with the laptop's time (git-ignored data/)
+                log.parent.mkdir(parents=True, exist_ok=True)
+                logf = open(log, "w", encoding="utf-8")
             while not stop.is_set():
                 line = p.readline().decode(errors="replace").strip()
+                if logf and line:
+                    logf.write(f"{time.time():.3f} {line}\n")
+                    logf.flush()
                 ev = parse(line) if line else None
                 if ev:
                     q.put(ev)
             p.write(b"STOP\n")
     except Exception as exc:
         q.put(("error", f"{type(exc).__name__}: {exc}"))
+    finally:
+        if logf:
+            logf.close()
 
 
 # ---------------------------------------------------------------- views
@@ -373,7 +438,7 @@ class ReplayView:
 class LiveView:
     WINDOW_S = 120
 
-    def __init__(self, fig, source, eyes=False):
+    def __init__(self, fig, source, eyes=True, tone=None):
         gs = fig.add_gridspec(3, 2, width_ratios=[3.3, 1], height_ratios=[1.2, 1, 0.9],
                               left=0.115, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.1)
         self.ax_pow = fig.add_subplot(gs[0, 0])
@@ -404,6 +469,14 @@ class LiveView:
         fig.text(0.07, 0.95, "XIAO live EEG", fontsize=16, color=INK)
         self.sub = fig.text(0.07, 0.915, f"Source: {src}", fontsize=10, color=INK2)
         self.show_eyes = eyes
+        self.tone = tone if tone is not None else EyesTone()
+        self.tone_button = None
+        if eyes and source != "fake":
+            from matplotlib.widgets import Button
+            bax = fig.add_axes([0.655, 0.932, 0.15, 0.046])
+            self.tone_button = Button(bax, "♪  Tone: off", color=GRID, hovercolor="#d6d5d0")
+            self.tone_button.label.set_fontsize(11)
+            self.tone_button.on_clicked(lambda _e: self.toggle_tone())
         self.panel = TextPanel(fig.add_subplot(gs[:, 1]), [
             *([("eyes", "Eyes (alpha × delta vs eyes-open start)", True)] if eyes else []),
             ("alpha", "Alpha now (5 s)", True), ("rate", "Sample rate", False),
@@ -461,11 +534,20 @@ class LiveView:
             self.sub.set_text("Error: " + ev[1])
             self.sub.set_color("#e34948")
 
+    def toggle_tone(self):
+        on = self.tone.toggle()
+        if self.tone_button is not None:
+            self.tone_button.label.set_text("♪  Tone: on (eyes closed)" if on else "♪  Tone: off")
+            self.tone_button.color = "#cfe8d6" if on else GRID
+            self.tone_button.ax.set_facecolor(self.tone_button.color)
+        return on
+
     def update_quality(self, now=None):
         level, msg = self.quality.status(time.time() if now is None else now)
         if self.show_eyes:
-            self.panel.set("eyes", eyes_label(self.source, level, self.eyes.state,
-                                              self.eyes.calibration_left(self.last_t)))
+            label = eyes_label(self.source, level, self.eyes.state, self.eyes.calibration_left(self.last_t))
+            self.panel.set("eyes", label)
+            self.tone.update(label == "closed")
         icon, word, bg, fg = STATUS_STYLE[level]
         self.banner.set_text(f"{icon}  {word}")
         self.banner.set_color(fg)
@@ -694,8 +776,9 @@ def main():
     l_.add_argument("--source", choices=LIVE_COMMANDS, default="fake")
     l_.add_argument("--port", default="COM5")
     l_.add_argument("--seconds", type=float, default=0, help="stop after this long (0 = until the window closes)")
-    l_.add_argument("--eyes", action="store_true",
-                    help="also show the experimental Eyes: open / closed field (not for the demo: 12-09 live tests)")
+    l_.add_argument("--log", type=Path, help="also write every board line, with the laptop's time, to this file")
+    l_.add_argument("--no-eyes", action="store_true",
+                    help="hide the Eyes: open / closed field and its tone button (emergency off)")
     o = sub.add_parser("oura", help="everything the Oura ring recorded for one night and day")
     o.add_argument("--day", help="YYYY-MM-DD (default: latest stored night)")
     src = o.add_mutually_exclusive_group()
@@ -745,8 +828,8 @@ def main():
             delay = 0.0
         th = threading.Thread(target=replay_source, args=(q, stop, a.subject, a.max_epochs, a.port, delay), daemon=True)
     else:
-        view = LiveView(fig, a.source, eyes=a.eyes)
-        th = threading.Thread(target=live_source, args=(q, stop, a.port, a.source), daemon=True)
+        view = LiveView(fig, a.source, eyes=not a.no_eyes)
+        th = threading.Thread(target=live_source, args=(q, stop, a.port, a.source, a.log), daemon=True)
     th.start()
     t_start = time.time()
     state = {"saved": False}
@@ -780,7 +863,17 @@ def main():
         return
     from matplotlib.animation import FuncAnimation
     anim = FuncAnimation(fig, step, interval=250, cache_frame_data=False)  # noqa: F841 (keep a reference)
-    fig.canvas.mpl_connect("close_event", lambda _e: stop.set())
+    def on_close(_e):
+        if isinstance(view, LiveView):
+            view.tone.update(False)                # never leave the tone looping after the window closes
+        if a.save and not state["saved"]:          # live mode without --seconds: save when the window closes
+            a.save.parent.mkdir(parents=True, exist_ok=True)
+            fig.savefig(a.save, dpi=110, facecolor=SURFACE)
+            print(f"saved {a.save}")
+            state["saved"] = True
+        stop.set()
+
+    fig.canvas.mpl_connect("close_event", on_close)
     plt.show()
     stop.set()
     th.join(timeout=3)

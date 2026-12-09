@@ -95,10 +95,56 @@ def test_live_view_eyes_field_and_switch():
     plt.close(fig)
 
     fig = plt.figure()
-    v = dd.LiveView(fig, "adc")                             # default: no eyes field; alpha in uV
+    v = dd.LiveView(fig, "adc", eyes=False)                 # --no-eyes: no field, no button; alpha in uV
     for t in range(1, 41):
         v.on(win(t, 3.0 * 1.14))
     v.redraw()
-    assert "eyes" not in v.panel.vals
+    assert "eyes" not in v.panel.vals and v.tone_button is None
     assert v.panel.vals["alpha"].get_text() == "3.0 µV  (1.0×)"
+    plt.close(fig)
+
+
+def test_eyes_tone_follows_closed_only_when_enabled():
+    import math
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    calls = []
+    tone = dd.EyesTone(play=calls.append)
+    tone.update(True)
+    assert calls == []                                      # off by default: no sound
+    assert tone.toggle() is True
+    tone.update(True)
+    tone.update(True)
+    tone.update(False)
+    assert calls == [True, False]                           # starts once, stops once
+    tone.update(True)
+    tone.toggle()                                           # switching off stops a playing tone
+    assert calls == [True, False, True, False]
+
+    def win(t, amp):
+        lp = math.log10(amp * amp * 128.0)
+        return ("win", float(t), [lp + 1.0, 3.5, lp, 3.2, 3.6, 2.9], 0.1, 80.0, 0.001, 0.0)
+
+    calls.clear()
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc", tone=dd.EyesTone(play=calls.append))   # default: eyes field on
+    assert v.tone_button is not None and "eyes" in v.panel.vals
+    v.toggle_tone()
+    assert "on" in v.tone_button.label.get_text()
+    for t in range(1, 41):
+        v.on(win(t, 3.0))
+    v.redraw()
+    assert calls == []                                      # eyes open: silent
+    for t in range(41, 60):
+        v.on(win(t, 7.0))
+    v.redraw()
+    assert v.panel.vals["eyes"].get_text() == "closed" and calls == [True]
+    plt.close(fig)
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "fake", tone=dd.EyesTone(play=None))
+    assert v.tone_button is None                            # test source: no eyes, no tone
     plt.close(fig)
