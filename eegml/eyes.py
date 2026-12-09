@@ -12,6 +12,9 @@ depend on the front-end gain.
   not within `blink_guard_s` after such a window, and not flagged bad by the caller (signal-quality banner).
 - Decision with hysteresis: ratio >= `close_ratio` -> closed, <= `open_ratio` -> open, between: keep.
 - A new state must hold for `hold_s` (board seconds) before the reported state changes.
+- Unsure: fewer than `smooth_n` valid windows in the last `smooth_max_age_s` (talking, head movement,
+  bad signal): no decision is shown rather than an old one. Back from unsure, the first decision is
+  immediate (nearer threshold side), then hysteresis and hold apply again.
 
 Settings live in eegml/config.py (EyesSpec).
 """
@@ -21,7 +24,7 @@ from collections import deque
 
 from . import config
 
-CALIBRATING, OPEN, CLOSED = "calibrating", "open", "closed"
+CALIBRATING, OPEN, CLOSED, UNSURE = "calibrating", "open", "closed", "unsure"
 
 
 def alpha_amplitude(logp_alpha: float) -> float:
@@ -69,13 +72,17 @@ class EyesTracker:
                 self.baseline = statistics.median(self.base_vals)
                 self.state = OPEN
             return self.state
-        if not valid:
-            return self.state
-        self.recent.append((t_end, alpha_amplitude(logp_alpha)))
+        if valid:
+            self.recent.append((t_end, alpha_amplitude(logp_alpha)))
         fresh = [a for t, a in self.recent if t_end - t <= self.s.smooth_max_age_s]
         if len(fresh) < self.s.smooth_n:
+            self.state, self.pending, self.pending_since = UNSURE, None, None
             return self.state
         self.ratio = statistics.median(fresh) / self.baseline
+        if self.state == UNSURE:
+            mid = (self.s.close_ratio + self.s.open_ratio) / 2
+            self.state = CLOSED if self.ratio >= mid else OPEN
+            return self.state
         if self.ratio >= self.s.close_ratio:
             want = CLOSED
         elif self.ratio <= self.s.open_ratio:

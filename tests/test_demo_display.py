@@ -63,6 +63,7 @@ def test_eyes_label():
     assert eyes_label("adc", "warn", "calibrating", 12.4) == "calibrating 12 s"
     assert eyes_label("adc", "ok", "open") == "open"
     assert eyes_label("adc", "warn", "closed") == "closed"
+    assert eyes_label("adc", "ok", "unsure") == "–"
 
 
 def test_live_view_eyes_field_and_switch():

@@ -103,7 +103,7 @@ def eyes_label(source: str, level: str, state: str, left_s: float = 0.0) -> str:
     """Text of the live screen's Eyes field: the board's test source has no eyes; bad signal shows '–'."""
     if source == "fake":
         return "n/a (test source)"
-    if level in ("bad", "none"):
+    if level in ("bad", "none") or state == "unsure":
         return "–"
     if state == "calibrating":
         return f"calibrating {left_s:.0f} s"

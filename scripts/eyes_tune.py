@@ -163,7 +163,7 @@ def main():
         st = run(w, s)
         print(summary(p.name, score(st, proto, end)))
         if a.trace:
-            print("  " + "".join({OPEN: "o", CLOSED: "C", CALIBRATING: ".", "-": "-"}[x] for _, x in st))
+            print("  " + "".join({OPEN: "o", CLOSED: "C", CALIBRATING: ".", "-": "-", "unsure": "?"}[x] for _, x in st))
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ import dataclasses
 import math
 
 from eegml import config
-from eegml.eyes import CALIBRATING, CLOSED, OPEN, EyesTracker, alpha_amplitude
+from eegml.eyes import CALIBRATING, CLOSED, OPEN, UNSURE, EyesTracker, alpha_amplitude
 
 SPEC = config.EYES
 CALM = 80.0                                   # peak-to-peak of a clean window (board units)
@@ -94,17 +94,28 @@ def test_blinks_do_not_close():
 
 def test_bad_windows_are_skipped_not_counted():
     tr, t = calibrated(3.0)
-    feed(tr, t, 20, 20.0, bad=True)                         # banner bad: huge alpha ignored
-    assert tr.state == OPEN
+    states = feed(tr, t, 20, 20.0, bad=True)                # banner bad: huge alpha ignored
+    assert CLOSED not in states and tr.state == UNSURE
 
 
-def test_stale_windows_give_no_decision():
+def test_no_usable_windows_shows_unsure_then_recovers():
     tr, t = calibrated(3.0)
-    feed(tr, t, 3, 3.0 * 2.5)
-    # a long gap: the old high windows are too old to combine with new ones
-    gap = t + 3 + int(SPEC.smooth_max_age_s) + 5
-    states = feed(tr, gap, 2, 3.0 * 2.5)
-    assert set(states) == {OPEN}
+    feed(tr, t, 15, 3.0 * 2.5)
+    assert tr.state == CLOSED
+    # talking / head movement: every window blink-sized, so no decision is shown (not the old "closed")
+    states = feed(tr, t + 15, 30, 3.0 * 2.5, ptp=SPEC.blink_ptp_uv * 3)
+    assert states[-1] == UNSURE and CLOSED not in states[-10:]
+    # clean again with eyes open: decided as soon as enough windows are back, without the hold
+    states = feed(tr, t + 45, 15, 3.0)
+    first = states.index(OPEN)
+    assert first == SPEC.smooth_n - 1 and set(states[:first]) == {UNSURE}
+    assert all(s == OPEN for s in states[first:])
+
+
+def test_long_gap_gives_unsure():
+    tr, t = calibrated(3.0)
+    gap = t + int(SPEC.smooth_max_age_s) + 5               # board resumed after a gap: old windows too old
+    assert tr.add_window(gap, logp(3.0), CALM) == UNSURE
 
 
 def test_blink_guard_skips_following_windows():
