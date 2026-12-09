@@ -58,8 +58,8 @@ BANDS = ["delta", "theta", "alpha", "sigma", "beta", "gamma"]
 STAGES = ["W", "N1", "N2", "N3", "REM"]              # model output order (eegml.sleep_edf.STAGE_NAMES)
 STAGE_Y = {0: 4, 4: 3, 1: 2, 2: 1, 3: 0}              # hypnogram rows, top to bottom: W, REM, N1, N2, N3
 # Hypnogram rows named by what defines each stage in the EEG (AASM scoring), not only N1/N2/N3.
-STAGE_TICKS = ([4, 3, 2, 1, 0], ["Wake\nalpha, beta", "REM\nsawtooth waves", "N1 light sleep\ntheta",
-                                 "N2 sleep\nspindles, K-complexes", "N3 deep sleep\nslow waves (delta)"])
+STAGE_TICKS = ([4, 3, 2, 1, 0], ["Awake\nalpha, beta", "REM (dreaming)\nsawtooth waves", "Drowsy (N1)\ntheta",
+                                 "Light sleep (N2)\nspindles, K-complexes", "Deep sleep (N3)\nslow waves (delta)"])
 EPOCH_S = 30.0
 WARMUP = 10
 
@@ -458,7 +458,7 @@ class LiveView:
         if source != "fake":
             # 12-09: awake on Fp1, eye movements and closed-eye drift gave stray N2/N3 (and REM) epochs.
             self.ax_hyp.text(1.0, -0.36, "Awake on a forehead electrode: eye movements look like deep-sleep slow "
-                             "waves, so stray N2 / N3 epochs can appear.", transform=self.ax_hyp.transAxes,
+                             "waves, so stray light (N2) or deep (N3) sleep epochs can appear.", transform=self.ax_hyp.transAxes,
                              ha="right", va="top", fontsize=9, color=INK2, style="italic")
         self.ax_hyp.set_xlabel("minutes since start", color=INK2, fontsize=9)
         self.ax_hyp.set_xlim(0, 30)
@@ -988,9 +988,11 @@ def main():
         return (a.seconds > 0 and time.time() - t_start >= a.seconds) or not th.is_alive()
 
     def step(_frame=None):
+        n = 0
         for _ in range(5000):
             try:
                 view.on(q.get_nowait())
+                n += 1
             except queue.Empty:
                 break
         view.redraw()
@@ -1001,7 +1003,7 @@ def main():
                 fig.savefig(a.save, dpi=110, facecolor=SURFACE)
                 print(f"saved {a.save}")
             state["saved"] = True
-        return []
+        return n
 
     if a.headless:
         while not state["saved"]:
@@ -1009,8 +1011,19 @@ def main():
             step()
         th.join(timeout=5)
         return
-    from matplotlib.animation import FuncAnimation
-    anim = FuncAnimation(fig, step, interval=250, cache_frame_data=False)  # noqa: F841 (keep a reference)
+    # Redraw only when new data arrived (live: one window per second), or every 3 s so "no data" still shows.
+    # A full draw takes ~0.3 s; redrawing every 250 ms kept the GUI busy and made the window lag when dragged.
+    last = {"draw": 0.0}
+
+    def tick():
+        n = step()
+        if n or time.time() - last["draw"] >= 3.0:
+            fig.canvas.draw_idle()
+            last["draw"] = time.time()
+
+    timer = fig.canvas.new_timer(interval=1000 if a.mode == "live" else 500)
+    timer.add_callback(tick)
+    timer.start()
     def on_close(_e):
         if isinstance(view, LiveView):
             view.tone.update(False)                # never leave the tone looping after the window closes
