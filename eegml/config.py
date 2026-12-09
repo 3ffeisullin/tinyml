@@ -99,26 +99,28 @@ class QualitySpec:
 QUALITY = QualitySpec()
 
 
-# Live "Eyes: open / closed" field on the demo screen (laptop-side only; Farid 2026-12-09). Absolute alpha
-# amplitude sqrt(10^logp_alpha / 128) against an eyes-open baseline taken from the session's own first
-# windows, so the front-end gain cancels. Relative alpha is not used: with eyes closed, slow eye drift adds
-# delta (12-08: relative alpha rose in 2 of 3 tries, absolute alpha in 3 of 3). Windows with blink-sized
-# peak-to-peak are skipped: a blink inflates the alpha band. Tuned on the 12-08 headband captures
-# (scripts/eyes_tune.py --grid): 0 false flips and flips 3-7 s after a switch on the open/closed capture,
-# 100 % of decided seconds right on 15 min eyes open; values are for this headband (Fp1 - mastoid, AD8232),
-# one person.
+# Live "Eyes: open / closed" field on the demo screen (laptop-side only; Farid 2026-12-09). Measure: the
+# geometric mean of the alpha and delta amplitudes, sqrt(10^((logp_alpha + logp_delta) / 2) / 128), against an
+# eyes-open baseline taken from the session's own first windows, so the front-end gain cancels. Eyes closed
+# raises alpha (brain) and, on this frontal Fp1 lead, delta (slow drift of the closed eyes). Alpha alone was
+# right in 65 % of seconds on Farid 12-09 (closed alpha only 1.2-1.6x, waxing and waning) with 5 false flips;
+# alpha x delta 80 % with 0 (12-08 open/closed capture 77 %, 0). Relative alpha is not used (closed-eye drift
+# adds delta). Windows with blink-sized peak-to-peak are skipped: a blink inflates both bands. Tuned with
+# scripts/eyes_tune.py on the 12-08 and 12-09 captures; for this headband (Fp1 - mastoid, AD8232), one person.
+# The field is slow by design (about 10 s to change): it shows eyes closed for a while, not each closure.
 @dataclass(frozen=True)
 class EyesSpec:
     settle_s: float = 5.0           # skip the first windows (filter start-up transient)
     baseline_s: float = 30.0        # eyes-open baseline: valid windows in the next 30 s...
     baseline_min: int = 15          # ...at least this many, else keep collecting
+    use_delta: bool = True          # measure alpha x delta (False: alpha alone, the first design)
     blink_ptp_uv: float = 250.0     # board units, like QualitySpec: above = blink or movement, window skipped
     blink_guard_s: float = 0.0      # ...and the windows ending this long after it (0: the median absorbs them)
-    smooth_n: int = 5               # decide on the median of the last 5 valid windows...
-    smooth_max_age_s: float = 10.0  # ...that are at most this old (else no decision)
-    close_ratio: float = 1.6        # median / baseline at or above: eyes closed
-    open_ratio: float = 1.3         # at or below: eyes open (between: keep the current state)
-    hold_s: float = 2.0             # a new state must hold this long before the field changes
+    smooth_n: int = 9               # decide on the median of the last 9 valid windows...
+    smooth_max_age_s: float = 18.0  # ...that are at most this old (else no decision)
+    close_ratio: float = 2.0        # median / baseline at or above: eyes closed
+    open_ratio: float = 1.4         # at or below: eyes open (between: keep the current state)
+    hold_s: float = 1.0             # a new state must hold this long before the field changes
 
 
 EYES = EyesSpec()

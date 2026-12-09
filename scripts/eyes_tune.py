@@ -24,7 +24,7 @@ from eegml.quality import BAD, QualityTracker  # noqa: E402
 
 
 def load(path: Path):
-    """Board windows: (t_end, logp_alpha, ptp, line_ratio, clip)."""
+    """Board windows: (t_end, logp_alpha, ptp, line_ratio, clip, logp_delta)."""
     out = []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         f = line.split()
@@ -35,17 +35,17 @@ def load(path: Path):
                 v = [float(x) for x in f[1:]]
             except ValueError:
                 continue
-            out.append((v[0], v[3], v[8], v[9], v[10]))
+            out.append((v[0], v[3], v[8], v[9], v[10], v[1]))
     return out
 
 
 def run(wins, spec):
     """Reported state per window: list of (t_end, state or '-' when the banner says bad)."""
     eyes, qual, out = EyesTracker(spec), QualityTracker(), []
-    for t, la, ptp, line, clip in wins:
+    for t, la, ptp, line, clip, ld in wins:
         qual.add_window(t, ptp, line, clip, t)
         bad = qual.status(t)[0] == BAD
-        st = eyes.add_window(t, la, ptp, bad)
+        st = eyes.add_window(t, la, ptp, bad, logp_delta=ld)
         out.append((t, "-" if bad and st != CALIBRATING else st))
     return out
 
@@ -91,7 +91,7 @@ def score(states, protocol, end_s=None):
                 correct=right / decided if decided else float("nan"), minutes=minutes)
 
 
-# 12-08 captures (Farid, Fp1 - right mastoid, AD8232, laptop on battery). Switch times of person_alpha
+# Headband captures (Farid, Fp1 - right mastoid, AD8232, laptop on battery). Switch times of person_alpha
 # (tries 2 and 3, 45 s blocks) read from the protocol and the alpha trace, +- 2 s; the log ends at 182 s
 # (electrodes moved). person_blink2 and person_sq2 are eyes open throughout (sq2 includes lead-off, tap,
 # chew items: those windows are bad or blink-sized and show "-").
@@ -99,6 +99,9 @@ DEFAULT = [
     ("person_alpha_2026-12-08.txt", [(0, OPEN), (45, CLOSED), (90, OPEN), (136, CLOSED)], 182),
     ("person_blink2_2026-12-08.txt", [(0, OPEN)], None),
     ("person_sq2_2026-12-08.txt", [(0, OPEN)], None),
+    # 12-09 live on Farid: 3 x 60/60 after the baseline; switch times from the spoken-cue marks + 0.8 s; the
+    # 7 s toggles after 393 s are not scored (too fast for the field by design).
+    ("eyes_live_2026-12-09.txt", [(0, OPEN), (93, CLOSED), (153, OPEN), (213, CLOSED), (273, OPEN), (333, CLOSED)], 393),
 ]
 
 

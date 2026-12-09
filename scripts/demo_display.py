@@ -16,7 +16,7 @@ Three views:
           says when the signal is bad and why (electrode off, mains hum, movement, flat line,
           no data); bad stretches are tinted red, and epochs staged mostly from bad signal
           are hatched in the hypnogram. An "Eyes: open / closed" field (eegml/eyes.py) compares
-          alpha with an eyes-open baseline from the first ~35 s (keep eyes open then); "–" while
+          alpha x delta with an eyes-open baseline from the first ~35 s (keep eyes open then); "–" while
           the banner says bad, "n/a (test source)" on --source fake; --no-eyes turns it off.
 
   oura    Everything the Oura ring recorded for one night and day (task 5): Oura's 30 s
@@ -392,7 +392,7 @@ class LiveView:
         self.sub = fig.text(0.07, 0.915, f"Source: {src}", fontsize=10, color=INK2)
         self.show_eyes = eyes
         self.panel = TextPanel(fig.add_subplot(gs[:, 1]), [
-            *([("eyes", "Eyes (alpha vs eyes-open baseline)", True)] if eyes else []),
+            *([("eyes", "Eyes (alpha × delta vs eyes-open start)", True)] if eyes else []),
             ("alpha", "Relative alpha now", True), ("rate", "Sample rate", False),
             ("errors", "Missed samples / I2C errors / overflows", False), ("ptp", "Peak-to-peak (1 s)", False),
             ("line", "Mains (60 Hz) ratio", False), ("clip", "Clipped samples", False)])
@@ -421,7 +421,8 @@ class LiveView:
             wq = self.quality.add_window(ev[1], ev[4], ev[5], ev[6], now)
             self.win_bad.append(wq.level == "bad")
             if self.show_eyes and self.source != "fake":
-                self.eyes.add_window(ev[1], ev[2][2], ev[4], bad=self.quality.status(now)[0] == "bad")
+                self.eyes.add_window(ev[1], ev[2][2], ev[4], bad=self.quality.status(now)[0] == "bad",
+                                     logp_delta=ev[2][0])
         elif kind == "out":
             self.stages[ev[1]] = ev[2]
         elif kind == "stat":

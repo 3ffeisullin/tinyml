@@ -1,8 +1,10 @@
 """Eyes open / closed from the live 1 s windows (demo screen field; laptop-side only).
 
-Eyes closed raises the alpha rhythm. The tracker turns each window's alpha log power into an amplitude
-sqrt(10^logp_alpha / 128) and compares the median of the last few valid windows with an eyes-open
-baseline taken from the session's own first windows; the ratio does not depend on the front-end gain.
+Eyes closed raises the alpha rhythm and, on a frontal lead, delta (slow drift of the closed eyes). The
+tracker turns each window's log powers into an amplitude, sqrt(10^logp / 128) with logp the mean of the
+alpha and delta log powers (alpha alone if `use_delta` is off), and compares the median of the last few
+valid windows with an eyes-open baseline taken from the session's own first windows; the ratio does not
+depend on the front-end gain.
 
 - Calibrating: after `settle_s`, valid windows for `baseline_s` (at least `baseline_min`) form the
   baseline. The person keeps eyes open meanwhile.
@@ -48,7 +50,10 @@ class EyesTracker:
             return 0.0 if self.baseline is not None else self.s.settle_s + self.s.baseline_s
         return max(0.0, self.t0 + self.s.settle_s + self.s.baseline_s - t_end)
 
-    def add_window(self, t_end: float, logp_alpha: float, ptp_uv: float, bad: bool = False) -> str:
+    def add_window(self, t_end: float, logp_alpha: float, ptp_uv: float, bad: bool = False,
+                   logp_delta: float = None) -> str:
+        if self.s.use_delta and logp_delta is not None:
+            logp_alpha = (logp_alpha + logp_delta) / 2.0     # geometric mean of the two amplitudes
         if self.t0 is None:
             self.t0 = t_end
         if ptp_uv > self.s.blink_ptp_uv:

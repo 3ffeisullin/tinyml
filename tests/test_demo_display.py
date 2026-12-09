@@ -72,16 +72,16 @@ def test_live_view_eyes_field_and_switch():
     import matplotlib.pyplot as plt
     import demo_display as dd
 
-    def win(t, amp, ptp=80.0):
+    def win(t, amp, ptp=80.0):         # alpha amplitude amp; delta scales with it (eyes closed raises both)
         lp = math.log10(amp * amp * 128.0)
-        return ("win", float(t), [4.0, 3.5, lp, 3.2, 3.6, 2.9], 0.1, ptp, 0.001, 0.0)
+        return ("win", float(t), [lp + 1.0, 3.5, lp, 3.2, 3.6, 2.9], 0.1, ptp, 0.001, 0.0)
 
     fig = plt.figure()
     v = dd.LiveView(fig, "adc")
     for t in range(1, 41):
         v.on(win(t, 3.0))
     for t in range(41, 56):
-        v.on(win(t, 7.0))                                   # alpha x2.3: eyes closed
+        v.on(win(t, 7.0))                                   # alpha and delta x2.3: eyes closed
     v.redraw()
     assert v.panel.vals["eyes"].get_text() == "closed"
     plt.close(fig)
