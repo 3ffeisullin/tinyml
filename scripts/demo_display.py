@@ -482,7 +482,9 @@ class LiveView:
         self.ax_eyes = self.ax_alpha.twinx()
         self.ax_eyes.set_ylim(-0.6, 4.2)
         self.ax_eyes.set_yticks([0, 1], ["open", "closed"])
-        self.ax_eyes.tick_params(axis="y", colors=EYES_COLOUR, labelsize=9, length=0)
+        self.ax_eyes.tick_params(axis="y", colors=EYES_COLOUR, labelsize=12, length=0)
+        for lab in self.ax_eyes.get_yticklabels():
+            lab.set_fontweight("bold")
         for side in ("top", "right", "left", "bottom"):
             self.ax_eyes.spines[side].set_visible(False)
         self.eyes_line, = self.ax_eyes.plot([], [], color=EYES_COLOUR, lw=2.2, drawstyle="steps-post")
@@ -508,6 +510,10 @@ class LiveView:
             ("alpha", "Alpha now (5 s)", True), ("rate", "Sample rate", False),
             ("errors", "Missed samples / I2C errors / overflows", False), ("ptp", "Peak-to-peak (1 s)", False),
             ("line", "Mains (60 Hz) ratio", False), ("clip", "Clipped samples", False)])
+        if eyes:                                     # Farid 12-09: open / closed in bold, larger
+            self.panel.vals["eyes"].set_fontweight("bold")
+            self.panel.vals["eyes"].set_fontsize(24)
+            self.panel.vals["eyes"].set_color(EYES_COLOUR)
         self.parity = ""
         self.source = source
         from eegml.eyes import EyesTracker
