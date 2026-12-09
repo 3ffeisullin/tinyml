@@ -455,9 +455,10 @@ class LiveView:
         self.ax_pow.set_xlim(-self.WINDOW_S, 0)
         self.ax_alpha.set_ylim(0, 10)
         hypnogram_axes(self.ax_hyp, f"Stages from the board (first stage after {WARMUP} epochs = 5 min)")
+        self.hyp_note = None
         if source != "fake":
             # 12-09: awake on Fp1, eye movements and closed-eye drift gave stray N2/N3 (and REM) epochs.
-            self.ax_hyp.text(1.0, -0.36, "Awake on a forehead electrode: eye movements look like deep-sleep slow "
+            self.hyp_note = self.ax_hyp.text(1.0, -0.36, "Awake on a forehead electrode: eye movements look like deep-sleep slow "
                              "waves, so stray light (N2) or deep (N3) sleep epochs can appear.", transform=self.ax_hyp.transAxes,
                              ha="right", va="top", fontsize=9, color=INK2, style="italic")
         self.ax_hyp.set_xlabel("minutes since start", color=INK2, fontsize=9)
@@ -465,7 +466,7 @@ class LiveView:
         self.pow_lines = [self.ax_pow.plot([], [], color=c, lw=2, label=b)[0] for b, c in zip(BANDS, BAND_COLOURS)]
         # One checkbox per band, right of the plot, in the band's colour (Farid 12-09): show bands on demand.
         from matplotlib.widgets import CheckButtons
-        cax = fig.add_subplot(gs[0, 1])
+        cax = self.ax_checks = fig.add_subplot(gs[0, 1])
         cax.set_facecolor(SURFACE)
         for side in cax.spines.values():
             side.set_visible(False)
@@ -499,14 +500,12 @@ class LiveView:
         self.sub = fig.text(0.07, 0.915, f"Source: {src}", fontsize=10, color=INK2)
         self.show_eyes = eyes
         self.tone = tone if tone is not None else EyesTone()
-        self.oura_button = add_oura_button(fig, [0.49, 0.932, 0.15, 0.046])
+        self.oura_button = add_oura_button(fig, [0.30, 0.932, 0.15, 0.046])
+        self.stages_on = True
+        self.stages_button = add_toggle(fig, [0.465, 0.932, 0.175, 0.046], "Sleep stages", True, self.toggle_stages)
         self.tone_button = None
         if eyes and source != "fake":
-            from matplotlib.widgets import Button
-            bax = fig.add_axes([0.655, 0.932, 0.15, 0.046])
-            self.tone_button = Button(bax, "♪  Tone: off", color=GRID, hovercolor="#d6d5d0")
-            self.tone_button.label.set_fontsize(11)
-            self.tone_button.on_clicked(lambda _e: self.toggle_tone())
+            self.tone_button = add_toggle(fig, [0.655, 0.932, 0.15, 0.046], "♪ Tone", False, self.tone.toggle)
         self.panel = TextPanel(fig.add_subplot(gs[:, 2]), [
             *([("eyes", "Eyes (alpha ≥ 1.8× closed, ≤ 1.2× open)", True)] if eyes else []),
             ("alpha", "Alpha now (5 s)", True), ("rate", "Sample rate", False),
@@ -590,10 +589,31 @@ class LiveView:
     def toggle_tone(self):
         on = self.tone.toggle()
         if self.tone_button is not None:
-            self.tone_button.label.set_text("♪  Tone: on (eyes closed)" if on else "♪  Tone: off")
-            self.tone_button.color = "#cfe8d6" if on else GRID
-            self.tone_button.ax.set_facecolor(self.tone_button.color)
+            style_toggle(self.tone_button, "♪ Tone", on)
         return on
+
+    def toggle_stages(self):
+        """Top-row toggle: hide the sleep-stage graph and let band power and alpha use its space (or back)."""
+        if not hasattr(self, "_pos"):
+            self._pos = {ax: ax.get_position() for ax in (self.ax_pow, self.ax_alpha, self.ax_hyp, self.ax_checks)}
+        self.stages_on = not self.stages_on
+        self.ax_hyp.set_visible(self.stages_on)
+        if self.hyp_note is not None:
+            self.hyp_note.set_visible(self.stages_on)
+        if self.stages_on:
+            for ax, pos in self._pos.items():
+                ax.set_position(pos)
+            self.ax_eyes.set_position(self._pos[self.ax_alpha])
+        else:
+            p, al, hy, ck = (self._pos[a] for a in (self.ax_pow, self.ax_alpha, self.ax_hyp, self.ax_checks))
+            gap = p.y0 - al.y1
+            avail = p.y1 - hy.y0 - gap
+            hp = avail * 1.2 / 2.2                          # same 1.2 : 1 share as the normal layout
+            self.ax_pow.set_position([p.x0, p.y1 - hp, p.width, hp])
+            self.ax_checks.set_position([ck.x0, p.y1 - hp, ck.width, hp])
+            for ax in (self.ax_alpha, self.ax_eyes):
+                ax.set_position([al.x0, hy.y0, al.width, avail - hp])
+        return self.stages_on
 
     def update_quality(self, now=None):
         level, msg = self.quality.status(time.time() if now is None else now)
@@ -729,6 +749,33 @@ def open_oura_snapshot(day=None, root=None, show=True):
     if show:
         fig.show()
     return fig
+
+
+# Top-row on/off toggles (Farid 12-09): green = on, red = off, white bold label "<name>: on|off".
+TOGGLE_ON, TOGGLE_OFF = "#0ca30c", "#d03b3b"
+
+
+def style_toggle(button, name, on):
+    bg = TOGGLE_ON if on else TOGGLE_OFF
+    button.label.set_text(f"{name}: {'on' if on else 'off'}")
+    button.label.set_color("#ffffff")
+    button.label.set_fontweight("bold")
+    button.color = button.hovercolor = bg
+    button.ax.set_facecolor(bg)
+
+
+def add_toggle(fig, rect, name, on, callback):
+    """A top-row on/off toggle; `callback()` flips the state and returns the new one."""
+    from matplotlib.widgets import Button
+    b = Button(fig.add_axes(rect), "")
+    b.label.set_fontsize(11)
+    style_toggle(b, name, on)
+
+    def clicked(_e):
+        style_toggle(b, name, callback())
+        fig.canvas.draw_idle()
+    b.on_clicked(clicked)
+    return b
 
 
 def add_oura_button(fig, rect):

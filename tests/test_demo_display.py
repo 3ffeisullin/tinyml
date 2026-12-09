@@ -201,3 +201,28 @@ def test_oura_buttons_on_live_and_replay():
         v = make(fig)
         assert v.oura_button.label.get_text() == "Display OURA data"
         plt.close(fig)
+
+
+def test_top_toggles_red_off_green_on_and_stages_toggle():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.colors as mc
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc", tone=dd.EyesTone(play=None))
+    red, green = mc.to_rgba(dd.TOGGLE_OFF), mc.to_rgba(dd.TOGGLE_ON)
+    assert v.stages_button.label.get_text() == "Sleep stages: on" and v.stages_button.ax.get_facecolor() == green
+    assert v.tone_button.label.get_text() == "♪ Tone: off" and v.tone_button.ax.get_facecolor() == red
+    h0 = v.ax_pow.get_position().height
+    v.stages_button._observers.process("clicked", None)       # what a mouse click does
+    assert not v.ax_hyp.get_visible() and v.stages_button.ax.get_facecolor() == red
+    assert v.stages_button.label.get_text() == "Sleep stages: off"
+    assert v.ax_pow.get_position().height > h0                 # the other graphs take the space
+    assert v.ax_eyes.get_position().bounds == v.ax_alpha.get_position().bounds
+    v.stages_button._observers.process("clicked", None)
+    assert v.ax_hyp.get_visible() and abs(v.ax_pow.get_position().height - h0) < 1e-9
+    v.tone_button._observers.process("clicked", None)
+    assert v.tone.enabled and v.tone_button.ax.get_facecolor() == green
+    plt.close(fig)
