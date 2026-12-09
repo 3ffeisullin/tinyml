@@ -132,8 +132,8 @@ def test_blink_guard_skips_following_windows():
 
 
 def test_delta_combines_with_alpha():
-    on = EyesTracker()
-    off = EyesTracker(dataclasses.replace(SPEC, use_delta=False))
+    on = EyesTracker(dataclasses.replace(SPEC, use_delta=True, close_ratio=2.0, open_ratio=1.4))
+    off = EyesTracker(dataclasses.replace(SPEC, use_delta=False, close_ratio=2.0, open_ratio=1.4))
     for tr in (on, off):
         for i in range(int(SPEC.settle_s + SPEC.baseline_s) + 1):
             tr.add_window(1 + i, logp(3.0), CALM, logp_delta=logp(12.0))
@@ -143,3 +143,4 @@ def test_delta_combines_with_alpha():
         for tr in (on, off):
             tr.add_window(t + i, logp(4.5), CALM, logp_delta=logp(36.0))
     assert on.state == CLOSED and off.state == OPEN
+    assert not SPEC.use_delta                               # default: alpha alone (Fp1, 12-09)

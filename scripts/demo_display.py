@@ -18,7 +18,7 @@ Three views:
           are hatched in the hypnogram. The alpha plot shows alpha amplitude in µV (5 s smoothing,
           blinks marked and left out) against a dashed eyes-open level from the first ~35 s (keep
           eyes open then); the panel shows it and the ratio. The "Eyes: open / closed" field
-          (eegml/eyes.py, alpha x delta vs the same eyes-open start; Fp1 electrode) is always shown;
+          (eegml/eyes.py, the same alpha vs the same eyes-open start; Fp1 electrode) is always shown;
           the "Tone" button plays a soft tone while it shows closed. --no-eyes hides both.
 
   oura    Everything the Oura ring recorded for one night and day (task 5): Oura's 30 s
@@ -489,7 +489,7 @@ class LiveView:
             self.tone_button.label.set_fontsize(11)
             self.tone_button.on_clicked(lambda _e: self.toggle_tone())
         self.panel = TextPanel(fig.add_subplot(gs[:, 1]), [
-            *([("eyes", "Eyes (alpha × delta vs eyes-open start)", True)] if eyes else []),
+            *([("eyes", "Eyes (alpha ≥ 1.8× closed, ≤ 1.2× open)", True)] if eyes else []),
             ("alpha", "Alpha now (5 s)", True), ("rate", "Sample rate", False),
             ("errors", "Missed samples / I2C errors / overflows", False), ("ptp", "Peak-to-peak (1 s)", False),
             ("line", "Mains (60 Hz) ratio", False), ("clip", "Clipped samples", False)])

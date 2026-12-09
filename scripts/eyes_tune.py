@@ -103,6 +103,27 @@ DEFAULT = [
     # 7 s toggles after 393 s are not scored (too fast for the field by design).
     ("eyes_live_2026-12-09.txt", [(0, OPEN), (93, CLOSED), (153, OPEN), (213, CLOSED), (273, OPEN), (333, CLOSED)], 393),
 ]
+# Later 12-09 runs used the display's --log and a cue file (LOG.marks: "<wall time> <state>"); see marks_protocol.
+MARKED = ["alpha_fp1_2026-12-09.log", "tone_fp1_2026-12-09.log", "trace_fp1_2026-12-09.log"]
+
+
+def marks_protocol(log: Path, cue_delay_s: float = 0.8):
+    """Protocol in board seconds from LOG.marks (wall time of each spoken cue) and the log's wall times."""
+    import statistics
+    offs = []
+    for line in log.read_text(encoding="utf-8").splitlines():
+        f = line.split()
+        if len(f) == 13 and f[1] == "W":
+            offs.append(float(f[0]) - float(f[2]))
+    off = statistics.median(offs)
+    marks = [(float(a) - off + cue_delay_s, b) for a, b in
+             (ln.split() for ln in Path(str(log) + ".marks").read_text(encoding="utf-8").splitlines())]
+    proto = []
+    for t, st in marks:
+        if not proto or proto[-1][1] != st:
+            proto.append((t, st))
+    proto[0] = (0.0, proto[0][1])
+    return proto, marks[-1][0]
 
 
 def parse_protocol(text):
@@ -132,6 +153,7 @@ def main():
         sets = [(a.log, parse_protocol(a.protocol), a.end)]
     else:
         sets = [(ROOT / "data" / n, p, e) for n, p, e in DEFAULT]
+        sets += [(ROOT / "data" / n, *marks_protocol(ROOT / "data" / n)) for n in MARKED if (ROOT / "data" / n).exists()]
     data = [(p, load(p), proto, end) for p, proto, end in sets]
 
     if a.grid:
