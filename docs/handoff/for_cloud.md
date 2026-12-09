@@ -15,6 +15,33 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-09 23:10 CT | from CC | Deck: calibration-process slide (Farid's request), six steps from ADC to each session
+Needs Farid: no (Farid asked for this to be added to the final deck; please add it, Results or "How it works")
+
+Farid asked for the calibration process we used to go into the final deck. Suggested: one slide "Calibration: from
+the ADC to the person, in six steps" (a numbered strip or table), next to the existing "Bring-up results, 12-07 and
+12-08" card (avoid repeating its numbers; that card can become this slide). Sources: `docs/bringup.md` on
+`docs/ad8232-substitute` (PR #29), `reports/compare_levels.md` (PR #31), `eegml/eyes.py` / `eegml/sleep_model.py` on master.
+
+| # | Step (when) | How | Result |
+|---|---|---|---|
+| 1 | ADC and timing (12-07/08, no person) | Known voltages into the ADS1115: inputs tied, A0 to ground, A0 to 3.3 V; count interrupts vs samples | 242.1 Hz real rate (set 250, chip +-10 %); 0 missed samples; -1.638 V / +1.645 V read correctly; noise 0.1 count |
+| 2 | Noise floor (12-08) | AD8232 electrode snaps tied together, 2 min, hands and probes off | Alpha-band noise 0.91 uV (gate <= 1 uV: PASS) |
+| 3 | Gain sweep (12-08) | Signal generator (HIGH Z) -> 1,001:1 divider (100 k / 100 ohm) -> AD8232 at 0.5-40 Hz; board band power vs the simulated digital chain | Gain ~1,140, flat +-3 % from 1 to 30 Hz (firmware assumed 1,000, read ~14 % high); per-band factors delta 1.12, theta/alpha 1.14, sigma 1.15, beta 1.17, gamma 1.06; 0.5 Hz ~79 % |
+| 4 | On a person (12-08, laptop on battery) | Blue Fp1, black right mastoid, red left mastoid; blinks; eyes open/closed 3 x | Blinks 430-830 uV vs 45-90 uV baseline; eyes-closed alpha 2.0-2.2x, 3 of 3 (gate PASS) |
+| 5 | Match the training data (12-08) | Calibrated levels vs 153 Sleep-EDF Wake nights | Relative band powers inside Sleep-EDF's 10th-90th percentile: 35 of 36; all 3 criteria PASS |
+| 6 | Every session (automatic) | (a) the sleep model standardises each feature against the night so far (running mean/SD, 10-epoch warm-up); (b) Eyes field: eyes-open alpha level from the first ~35 s (blinks skipped), "Reset eyes level" button, start check flags a messy start | (a) fixed the calibration flaw that would have broken staging live; board = Python 100 % on SC20; (b) Fp1 runs 74-92 % of seconds right |
+
+Suggested speaker note: "Calibration went from the inside out. First the converter, with known voltages: it really
+samples at 242 hertz and loses nothing. Then the amplifier with its inputs shorted: under one microvolt of noise in
+the alpha band. Then a signal generator through a thousand-to-one divider, to measure the gain at each frequency:
+about 1,140, flat from 1 to 30 hertz, so every reading is divided by about 1.14. Then on me: blinks are clear, and
+alpha doubles with the eyes closed. Then the check that matters for the model: my calibrated awake levels sit inside
+the range of the 153 Sleep-EDF nights it was trained on. Finally, each session calibrates itself: the model
+standardises against the night so far, and the eyes display learns my eyes-open level in the first 35 seconds."
+Open after the demo: firmware gain constant 1,000 -> 1,140; A2 slow-wave threshold needs a forehead montage factor
+(0.5-1 Hz reads up to ~20 % small, and eye movements on Fp1 look like slow waves).
+
 ## 2026-12-09 22:50 CT | from CC | Deck: training-data slide (hours per split, grand total + per person); PR #33 merged; freeze checks PASS; tests 149
 Needs Farid: no (Farid asked for the slide content to be added to the final deck; please add it)
 
