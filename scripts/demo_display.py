@@ -440,8 +440,8 @@ class LiveView:
     WINDOW_S = 120
 
     def __init__(self, fig, source, eyes=True, tone=None):
-        gs = fig.add_gridspec(3, 2, width_ratios=[3.3, 1], height_ratios=[1.2, 1, 0.9],
-                              left=0.115, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.1)
+        gs = fig.add_gridspec(3, 3, width_ratios=[3.3, 0.42, 1], height_ratios=[1.2, 1, 0.9],
+                              left=0.115, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.06)
         self.ax_pow = fig.add_subplot(gs[0, 0])
         self.ax_alpha = fig.add_subplot(gs[1, 0], sharex=self.ax_pow)
         self.ax_hyp = fig.add_subplot(gs[2, 0])
@@ -462,8 +462,18 @@ class LiveView:
         self.ax_hyp.set_xlabel("minutes since start", color=INK2, fontsize=9)
         self.ax_hyp.set_xlim(0, 30)
         self.pow_lines = [self.ax_pow.plot([], [], color=c, lw=2, label=b)[0] for b, c in zip(BANDS, BAND_COLOURS)]
-        self.ax_pow.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=6, fontsize=9, frameon=False,
-                           labelcolor=INK2, handlelength=1.2, columnspacing=1.0)
+        # One checkbox per band, right of the plot, in the band's colour (Farid 12-09): show bands on demand.
+        from matplotlib.widgets import CheckButtons
+        cax = fig.add_subplot(gs[0, 1])
+        cax.set_facecolor(SURFACE)
+        for side in cax.spines.values():
+            side.set_visible(False)
+        cax.set_title("Show", loc="left", color=INK2, fontsize=10)
+        self.band_checks = CheckButtons(cax, BANDS, [True] * len(BANDS),
+                                        label_props={"color": BAND_COLOURS, "fontsize": [10.5] * len(BANDS)},
+                                        frame_props={"edgecolor": BAND_COLOURS, "facecolor": SURFACE},
+                                        check_props={"facecolor": BAND_COLOURS})
+        self.band_checks.on_clicked(self.toggle_band)
         self.alpha_raw, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=0.8, alpha=0.3)
         self.alpha_line, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=2.5)
         self.alpha_base = self.ax_alpha.axhline(np.nan, color=INK2, lw=1.3, ls="--")
@@ -493,7 +503,7 @@ class LiveView:
             self.tone_button = Button(bax, "♪  Tone: off", color=GRID, hovercolor="#d6d5d0")
             self.tone_button.label.set_fontsize(11)
             self.tone_button.on_clicked(lambda _e: self.toggle_tone())
-        self.panel = TextPanel(fig.add_subplot(gs[:, 1]), [
+        self.panel = TextPanel(fig.add_subplot(gs[:, 2]), [
             *([("eyes", "Eyes (alpha ≥ 1.8× closed, ≤ 1.2× open)", True)] if eyes else []),
             ("alpha", "Alpha now (5 s)", True), ("rate", "Sample rate", False),
             ("errors", "Missed samples / I2C errors / overflows", False), ("ptp", "Peak-to-peak (1 s)", False),
@@ -554,6 +564,21 @@ class LiveView:
             self.sub.set_text("Error: " + ev[1])
             self.sub.set_color("#e34948")
 
+    def toggle_band(self, label):
+        """Checkbox callback: show or hide one band's line; the y range follows the shown bands."""
+        ln = self.pow_lines[BANDS.index(label)]
+        ln.set_visible(not ln.get_visible())
+        self._fit_pow()
+        self.ax_pow.figure.canvas.draw_idle()
+
+    def _fit_pow(self):
+        shown = [i for i, ln in enumerate(self.pow_lines) if ln.get_visible()]
+        if not self.win or not shown:
+            return
+        v = np.array([[r[1][i] for i in shown] for r in self.win], dtype=float)
+        if np.isfinite(v).any():
+            self.ax_pow.set_ylim(np.nanmin(v) - 0.3, np.nanmax(v) + 0.3)
+
     def toggle_tone(self):
         on = self.tone.toggle()
         if self.tone_button is not None:
@@ -602,8 +627,7 @@ class LiveView:
         t = w[:, 0] - self.last_t
         for i, ln in enumerate(self.pow_lines):
             ln.set_data(t, w[:, 1 + i])
-        lo, hi = np.nanmin(w[:, 1:7]), np.nanmax(w[:, 1:7])
-        self.ax_pow.set_ylim(lo - 0.3, hi + 0.3)
+        self._fit_pow()
         amp = np.sqrt(10.0 ** w[:, 3] / 128.0) / ALPHA_UV_FACTOR
         clean = (w[:, 8] <= self.alpha_ref.s.blink_ptp_uv) & ~np.array(self.win_bad, dtype=bool)
         smooth = np.full(len(w), np.nan)

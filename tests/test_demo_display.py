@@ -148,3 +148,24 @@ def test_eyes_tone_follows_closed_only_when_enabled():
     v = dd.LiveView(fig, "fake", tone=dd.EyesTone(play=None))
     assert v.tone_button is None                            # test source: no eyes, no tone
     plt.close(fig)
+
+
+def test_band_checkboxes_hide_lines_and_refit():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc")
+    for t in range(1, 30):
+        v.on(("win", float(t), [6.0, 4.0, 3.5, 3.0, 3.2, 2.5], 0.1, 80.0, 0.001, 0.0))
+    v.redraw()
+    assert all(ln.get_visible() for ln in v.pow_lines)        # all bands shown at start
+    assert v.ax_pow.get_ylim() == (2.5 - 0.3, 6.0 + 0.3)
+    v.band_checks.set_active(dd.BANDS.index("delta"))         # untick delta (as a click does)
+    assert not v.pow_lines[0].get_visible()
+    assert v.ax_pow.get_ylim() == (2.5 - 0.3, 4.0 + 0.3)      # range follows the shown bands
+    v.redraw()
+    assert v.ax_pow.get_ylim() == (2.5 - 0.3, 4.0 + 0.3)
+    plt.close(fig)
