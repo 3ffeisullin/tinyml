@@ -117,11 +117,19 @@ Close the replay window first (same COM port).
 **Plan A** (headband on, battery/isolator per Safety). Electrodes: **blue (LA) on Fp1** (above the *left*
 eyebrow), black (RA) right mastoid, red (RL) left mastoid. On Fp2 (blue above the right eyebrow) the
 eyes-closed alpha rise was about half (12-09: 1.2-1.6x vs 2.3-3.1x on Fp1).
+- **Gel at least 10 min before** showing the Eyes field. 12-09 guided run (20 cycles, right after re-gelling): first
+  ~16 min the signal kept dropping out and the field was right ~50 % closed / ~25 % open; last ~10 min ~88 % closed /
+  ~65 % open, switching in 0-4 s.
 ```
 demo_display.py live --source adc --port COM5 --save data\demo_live.png
 ```
-- **First ~35 s: eyes open**, fixed point, blink normally: the eyes-open alpha level is set (countdown in the
-  panel), then the dashed line appears.
+- **First ~35 s: eyes open and still**, fixed point, blink normally: the eyes-open alpha level is set (countdown in
+  the panel), then the dashed line appears. If the panel says **"Eyes-open level unsure"** (mostly blinks / movement
+  while it was taken) or **"Waiting for a calm signal: n of 15"**, sit still and press **Reset eyes level** (top left;
+  takes a new level over ~35 s). A level taken while moving is too high and the field then stays *open*.
+- Optional **`--guide`**: the laptop speaks the cues (keep still; then close / open every 40 s, high / low beep) and
+  shows "Guide: CLOSE your eyes · 25 s" in the panel; with `--log` the cues go to `LOG.marks` for scoring
+  (`scripts/eyes_tune.py`). Without it, the partner gives the cues.
 - **Eyes closed 30-60 s:** the green alpha line (µV, 5 s smoothing) rises above the dashed line, typically
   2-3x ("Alpha now ... (2.5×)"); the purple **Eyes** trace and the panel's **Eyes** field switch to *closed*
   about 15 s after closing (worst ~30 s) and back to *open* about 15 s after opening. "–" = movement / talking
@@ -183,7 +191,7 @@ macro F1 0.707. Next: overnight recordings next to the ring (phase D), deep-slee
 | Live view: "✕ No data from the board" | USB cable/isolator; close and restart the view; still nothing: unplug/replug the XIAO |
 | Plan A: banner stays ✕ / mains hum high | Re-gel, press electrodes, shorten leads, move away from power cables; if it won't settle, switch to Plan B (`--source fake`) and say why |
 | Plan A: no alpha rise | Check blue is on **Fp1** (left); longer eyes-closed (60 s), relax, no talking; or move on, the quality banner is the point |
-| Plan A: Eyes field wrong or stuck | Point at the green line instead (the field lags ~15 s); restart the view for a new eyes-open level; `--no-eyes` if it distracts |
+| Plan A: Eyes field wrong or stuck | Point at the green line instead (the field lags ~15 s); sit still and press **Reset eyes level**; `--no-eyes` if it distracts |
 | Oura: no new night | Ring didn't sync: open the Oura app and `hub.oura_app pull`; or show `--demo` |
 | Oura: "not signed in" / AuthError | Don't log in live on the projector (browser sign-in). Show `--demo` |
 | Window too big for the projector | Windows display scaling 100 %, or maximise the window (it re-flows) |
