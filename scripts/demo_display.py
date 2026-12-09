@@ -174,6 +174,70 @@ class EyesTone:
                 self._play(want)
 
 
+def speak(text, state="open"):
+    """Beep (high = close, low = open) and say `text` with Windows speech, without waiting. No-op elsewhere."""
+    if sys.platform != "win32":
+        return
+    import subprocess
+    hz = 880 if state == "closed" else 660
+    safe = text.replace("'", "")
+    subprocess.Popen(["powershell", "-NoProfile", "-Command",
+                      f"[console]::beep({hz},250); Add-Type -AssemblyName System.Speech; "
+                      f"$s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate=1; $s.Speak('{safe}')"],
+                     creationflags=0x08000000)
+
+
+class Guide:
+    """Spoken guidance on the live screen (Farid 12-09: 'I never saw any indications to change my eyes state').
+
+    While the eyes-open level is being taken: "keep your eyes open and still" (and, if no calm windows come,
+    "waiting for a calm signal"); once it is set: "close your eyes" / "open your eyes" every CLOSE_S / OPEN_S,
+    repeating. A level flagged unsure asks for Reset eyes level instead. Each cue is also written to a marks file
+    (`<wall time> <open|closed>`, the format scripts/eyes_tune.py scores) when one is given."""
+
+    CLOSE_S, OPEN_S, WAIT_S = 40.0, 40.0, 20.0
+
+    def __init__(self, say=speak, marks_path=None):
+        self.say, self.marks_path = say, marks_path
+        self.phase, self.since, self.calib_since, self.last_wait = None, None, None, None
+
+    def _cue(self, t, phase, text, state):
+        self.phase, self.since = phase, t
+        self.say(text, state)
+        if self.marks_path and state in ("open", "closed"):
+            with open(self.marks_path, "a", encoding="utf-8") as f:
+                f.write(f"{time.time():.3f} {state}\n")
+
+    def update(self, t, tracker):
+        if tracker.baseline is None:
+            if self.phase != "calib":
+                self._cue(t, "calib", "Keep your eyes open and still. Setting your eyes-open level.", "open")
+                self.calib_since = self.last_wait = t
+            elif (t - self.calib_since > tracker.s.settle_s + tracker.s.baseline_s + 5
+                  and t - self.last_wait >= self.WAIT_S):
+                self.last_wait = t
+                self.say("Waiting for a calm signal. Sit still. If this continues, press the electrodes.", "open")
+            return
+        if self.phase == "calib":
+            if tracker.level_unsure:
+                self._cue(t, "unsure", "Your eyes-open level is unsure. Sit still with your eyes open, "
+                                       "then press Reset eyes level.", "none")
+            else:
+                self._cue(t, "closed", "Eyes-open level set. Close your eyes.", "closed")
+        elif self.phase == "closed" and t - self.since >= self.CLOSE_S:
+            self._cue(t, "open", "Open your eyes.", "open")
+        elif self.phase == "open" and t - self.since >= self.OPEN_S:
+            self._cue(t, "closed", "Close your eyes.", "closed")
+
+    def instruction(self, t):
+        if self.phase in ("closed", "open"):
+            left = (self.CLOSE_S if self.phase == "closed" else self.OPEN_S) - (t - self.since)
+            return f"Guide: {'CLOSE' if self.phase == 'closed' else 'OPEN'} your eyes · {max(0, left):.0f} s"
+        if self.phase == "unsure":
+            return "Guide: sit still, eyes open, press Reset eyes level"
+        return "Guide: eyes open and still" if self.phase == "calib" else ""
+
+
 # ---------------------------------------------------------------- sources (background threads)
 def replay_source(q: queue.Queue, stop: threading.Event, subject: int, max_epochs: int, port: str,
                   epoch_delay: float):
@@ -440,7 +504,7 @@ class ReplayView:
 class LiveView:
     WINDOW_S = 120
 
-    def __init__(self, fig, source, eyes=True, tone=None):
+    def __init__(self, fig, source, eyes=True, tone=None, guide=None):
         gs = fig.add_gridspec(3, 3, width_ratios=[3.3, 0.42, 1], height_ratios=[1.2, 1, 0.9],
                               left=0.115, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.06)
         self.ax_pow = fig.add_subplot(gs[0, 0])
@@ -502,6 +566,7 @@ class LiveView:
         self.tone = tone if tone is not None else EyesTone()
         self.reset_button = None
         self.reset_times = []                        # board seconds of each Reset eyes level click
+        self.guide = guide if (eyes and source != "fake") else None
         if eyes and source != "fake":
             self.reset_button = add_action(fig, [0.195, 0.932, 0.125, 0.046], "Reset eyes level", self.reset_eyes)
         self.oura_button = add_oura_button(fig, [0.33, 0.932, 0.14, 0.046])
@@ -548,6 +613,8 @@ class LiveView:
             wq = self.quality.add_window(ev[1], ev[4], ev[5], ev[6], now)
             self.win_bad.append(wq.level == "bad")
             self.alpha_ref.add_window(ev[1], ev[2][2], ev[4], bad=wq.level == "bad")
+            if self.guide is not None:
+                self.guide.update(ev[1], self.alpha_ref)
             if self.show_eyes and self.source != "fake":
                 level = self.quality.status(now)[0]
                 self.eyes.add_window(ev[1], ev[2][2], ev[4], bad=level == "bad", logp_delta=ev[2][0])
@@ -724,7 +791,8 @@ class LiveView:
         else:
             left = max(0, WARMUP * EPOCH_S - self.last_t)
             warm = f"Warm-up: first stage in about {int(left // 60)}:{int(left % 60):02d} min"
-        self.panel.set_note("\n".join(s for s in (alpha_note, warm, self.parity) if s))
+        guide = self.guide.instruction(self.last_t) if self.guide is not None else ""
+        self.panel.set_note("\n".join(s for s in (guide, alpha_note, warm, self.parity) if s))
 
 
 # ---------------------------------------------------------------- main
@@ -994,6 +1062,9 @@ def main():
     l_.add_argument("--port", default="COM5")
     l_.add_argument("--seconds", type=float, default=0, help="stop after this long (0 = until the window closes)")
     l_.add_argument("--log", type=Path, help="also write every board line, with the laptop's time, to this file")
+    l_.add_argument("--guide", action="store_true",
+                    help="spoken guidance: keep still while the eyes-open level is set, then close / open your eyes "
+                         "every 40 s (cues also go to LOG.marks with --log)")
     l_.add_argument("--tone", action="store_true", help="start with the eyes-closed tone on (the button still switches it)")
     l_.add_argument("--no-eyes", action="store_true",
                     help="hide the Eyes: open / closed field and its tone button (emergency off)")
@@ -1050,7 +1121,10 @@ def main():
             delay = 0.0
         th = threading.Thread(target=replay_source, args=(q, stop, a.subject, a.max_epochs, a.port, delay), daemon=True)
     else:
-        view = LiveView(fig, a.source, eyes=not a.no_eyes)
+        marks = Path(str(a.log) + ".marks") if (a.guide and a.log) else None
+        if marks and marks.exists():
+            marks.unlink()
+        view = LiveView(fig, a.source, eyes=not a.no_eyes, guide=Guide(marks_path=marks) if a.guide else None)
         if a.tone and view.tone_button is not None:
             view.toggle_tone()
         th = threading.Thread(target=live_source, args=(q, stop, a.port, a.source, a.log), daemon=True)

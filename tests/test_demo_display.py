@@ -278,3 +278,28 @@ def test_calibration_waits_for_calm_windows_message():
     assert "Waiting for a calm signal: 0 of 15 clean windows" in v.panel.note.get_text().replace("\n", " ")
     assert v.panel.vals["eyes"].get_text() == "calibrating…"
     plt.close(fig)
+
+
+def test_guide_cues_calibration_then_close_open_and_writes_marks(tmp_path):
+    import demo_display as dd
+    from eegml.eyes import EyesTracker
+
+    said, marks = [], tmp_path / "run.log.marks"
+    g = dd.Guide(say=lambda text, state: said.append((text, state)), marks_path=marks)
+    tr = EyesTracker()
+    import math
+    lp = math.log10(3.0 ** 2 * 128.0)
+    t = 1
+    for _ in range(40):                                       # calm, eyes open: the level gets set
+        tr.add_window(t, lp, 80.0)
+        g.update(t, tr)
+        t += 1
+    assert said[0][0].startswith("Keep your eyes open and still")
+    assert said[-1] == ("Eyes-open level set. Close your eyes.", "closed")
+    assert "CLOSE your eyes" in g.instruction(t)
+    for _ in range(int(g.CLOSE_S)):
+        tr.add_window(t, lp, 80.0)
+        g.update(t, tr)
+        t += 1
+    assert said[-1] == ("Open your eyes.", "open")
+    assert [ln.split()[1] for ln in marks.read_text().splitlines()] == ["open", "closed", "open"]
