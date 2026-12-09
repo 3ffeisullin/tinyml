@@ -31,7 +31,7 @@ def classify_window(ptp_uv: float, line_ratio: float, clip_frac: float,
     elif clip_frac > q.clip_warn:
         found.append((WARN, "a few samples at the ADC limit"))
     if ptp_uv < q.flat_ptp_uv:
-        found.append((BAD, "flat signal: check the Pill's power and leads"))
+        found.append((BAD, "flat signal: check the front end's power and electrode leads"))
     elif ptp_uv > q.high_ptp_bad_uv:
         found.append((BAD, f"very large swings ({ptp_uv:.0f} µV): electrode off or movement"))
     elif ptp_uv > q.high_ptp_warn_uv:
