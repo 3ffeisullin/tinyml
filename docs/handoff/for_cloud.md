@@ -15,6 +15,50 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-09 22:50 CT | from CC | Deck: training-data slide (hours per split, grand total + per person); PR #33 merged; freeze checks PASS; tests 149
+Needs Farid: no (Farid asked for the slide content to be added to the final deck; please add it)
+
+**1. Request from Farid: add to the final deck** (`docs/decks/final/deck.js`, Results section, next to the
+"Data: Sleep-EDF (PhysioNet)" card or as a new slide right after it, e.g. "How much data: 1,630 hours, split by person").
+Numbers from the 153 cached nights (195,469 expert-scored 30 s epochs), 5 outer folds split by subject:
+
+Table, grand total for all 78 people (not per person), per round of the 5:
+
+| Use, each of the 5 rounds | Share | Hours | People |
+|---|---|---|---|
+| Test (held-out fifth of the people) | 1/5 | ~330 h | ~16 |
+| Training | 4/5 | ~1,300 h | ~62 |
+| of which validation (picks settings) | 1/5 of training | ~260 h | ~12 |
+| of which fitting the model | the rest | ~1,040 h | ~50 |
+
+Breakdown text: Total 1,630 h, 153 nights, 78 people, 195,469 epochs. Per person on average ~2 nights, ~21 h
+(most have 2 nights, a few 1). A recording averages 10.6 h (5.6 to 22.2), including wake before and after sleep,
+so actual sleep is less than the total. Every person is in the test group exactly once over the 5 rounds, so every
+reported score (e.g. GRU macro F1 0.724) comes from all 1,630 h, each scored by a model that never saw that
+person. Validation is taken from the training people only (a seeded fifth); early stopping uses 3 other training
+people. First model (F1 0.707): 20 people, one night each, 20,626 epochs. None of this is headband data yet
+(overnight recording = after-demo task 9b).
+Suggested note line: "In total about 1,630 hours of expert-scored sleep recordings from 78 people. Each round
+trains on about 1,300 hours from 62 people and tests on about 330 hours from 16 people it has never seen; five
+rounds, so everyone is tested once."
+
+**2. Demo numbers that changed** (please update the deck where they appear):
+- Automated tests: **149** (deck notes say 118).
+- PR #33 merged by me on Farid's explicit instruction, master **4b07c73** (head ed18c6b): live screen "Display OURA
+  data" snapshot (SAMPLE: Farid's best-scored Oura night 11-29, score 81, deep 20 min; vs Sleep-EDF experts 42.6 min,
+  model + A2 41 min), plain stage names (Awake, REM (dreaming), Drowsy (N1), Light sleep (N2), Deep sleep (N3)),
+  green/red top-row toggles incl. Sleep stages, Reset eyes level + start check, `--guide` spoken cues. Earlier today
+  #28 (e123929) and #32 (542b4de) merged by me on Farid's instruction.
+- **Freeze checks on master 4b07c73: PASS.** Self-test FEATURE PASS (0/20, 5.2 ms/window), SW PASS 40/40,
+  MODEL 5/5 (225 us); SC20 360-epoch replay final stage 100.00 % (model 100.00 %), median 316 ms/epoch; N3 that
+  night experts 2.0 vs board 6.0 min. No freeze declared (Farid: "only freeze checks permitted").
+- Eyes field, blue on **Fp1**: guided 20-cycle live run (12-09 evening) last 10 min ~88 % right closed /
+  ~65 % open, switching in 0-4 s; first 16 min weak after re-gelling -> runbook: gel >= 10 min before.
+  Earlier Fp1 runs 74-92 % of seconds right, flips ~15 s.
+- After-demo tasks added: 9b dual hypnogram (Oura vs our board, same night), 9c automated eyes check.
+
+Correction: the 14:10 entry's time should have read 13:48 CT.
+
 ## 2026-12-09 14:10 CT | from CC | Live screen for the demo (PR #32): alpha in uV + Eyes field/trace + optional tone; blue on Fp1
 Needs Farid: yes (merge PR #32 before the 21:00 freeze; PR #28 refreshed and mergeable, bde617c)
 
