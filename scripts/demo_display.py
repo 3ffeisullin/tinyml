@@ -15,9 +15,10 @@ Three views:
           the ADS1115 once it's wired (docs/bringup.md). A signal-quality banner (eegml/quality.py)
           says when the signal is bad and why (electrode off, mains hum, movement, flat line,
           no data); bad stretches are tinted red, and epochs staged mostly from bad signal
-          are hatched in the hypnogram. An "Eyes: open / closed" field (eegml/eyes.py) compares
-          alpha x delta with an eyes-open baseline from the first ~35 s (keep eyes open then); "–" while
-          the banner says bad, "n/a (test source)" on --source fake; --no-eyes turns it off.
+          are hatched in the hypnogram. The alpha plot shows alpha amplitude in µV (5 s smoothing,
+          blinks marked and left out) against a dashed eyes-open level from the first ~35 s (keep
+          eyes open then); the panel shows it and the ratio. --eyes adds the experimental
+          "Eyes: open / closed" field (eegml/eyes.py; not reliable enough for the demo yet).
 
   oura    Everything the Oura ring recorded for one night and day (task 5): Oura's 30 s
           hypnogram, heart rate and HRV through the night, deep sleep per night, and every
@@ -64,6 +65,11 @@ SURFACE, INK, INK2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#
 BAND_COLOURS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"]
 BOARD, EXPERTS = "#2a78d6", "#9a9994"
 ALPHA_COLOUR = BAND_COLOURS[2]
+# Alpha amplitude on the live screen, in uV at the electrode: board amplitude sqrt(10^logp_alpha / 128) (board
+# uses the placeholder PILL_GAIN 1000) divided by the alpha-band factor from the 12-08 AD8232 sweep
+# (docs/bringup.md: G ~1,140 in the alpha band). Smoothed as the median of the clean windows in the last 5 s.
+ALPHA_UV_FACTOR = 1.14
+ALPHA_SMOOTH_S = 5
 # Status palette (dataviz reference; reserved for state, always paired with an icon and a word).
 STATUS_STYLE = {"ok": ("✓", "Signal OK", "#0ca30c", "#ffffff"),
                 "warn": ("⚠", "Check signal", "#fab219", "#0b0b0b"),
@@ -364,7 +370,7 @@ class ReplayView:
 class LiveView:
     WINDOW_S = 120
 
-    def __init__(self, fig, source, eyes=True):
+    def __init__(self, fig, source, eyes=False):
         gs = fig.add_gridspec(3, 2, width_ratios=[3.3, 1], height_ratios=[1.2, 1, 0.9],
                               left=0.07, right=0.98, top=0.84, bottom=0.08, hspace=0.55, wspace=0.1)
         self.ax_pow = fig.add_subplot(gs[0, 0])
@@ -372,19 +378,23 @@ class LiveView:
         self.ax_hyp = fig.add_subplot(gs[2, 0])
         style_axes(self.ax_pow, "log10 power (µV²)")
         self.ax_pow.set_title("Band power, each 1 s window (last 2 minutes)", loc="left", color=INK, fontsize=11)
-        style_axes(self.ax_alpha, "fraction of power")
-        self.ax_alpha.set_title("Relative alpha (8.5–11.5 Hz): rises with eyes closed", loc="left",
-                                color=INK, fontsize=11)
+        style_axes(self.ax_alpha, "alpha amplitude (µV)")
+        self.ax_alpha.set_title("Alpha (8.5–11.5 Hz), 5 s smoothing: rises with eyes closed   ·   dashed = eyes-open level",
+                                loc="left", color=INK, fontsize=11)
         self.ax_alpha.set_xlabel("seconds (0 = now)", color=INK2, fontsize=9)
         self.ax_pow.set_xlim(-self.WINDOW_S, 0)
-        self.ax_alpha.set_ylim(0, 1)
+        self.ax_alpha.set_ylim(0, 10)
         hypnogram_axes(self.ax_hyp, f"Stages from the board (first stage after {WARMUP} epochs = 5 min)")
         self.ax_hyp.set_xlabel("minutes since start", color=INK2, fontsize=9)
         self.ax_hyp.set_xlim(0, 30)
         self.pow_lines = [self.ax_pow.plot([], [], color=c, lw=2, label=b)[0] for b, c in zip(BANDS, BAND_COLOURS)]
         self.ax_pow.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=6, fontsize=9, frameon=False,
                            labelcolor=INK2, handlelength=1.2, columnspacing=1.0)
-        self.alpha_line, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=2)
+        self.alpha_raw, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=0.8, alpha=0.3)
+        self.alpha_line, = self.ax_alpha.plot([], [], color=ALPHA_COLOUR, lw=2.5)
+        self.alpha_base = self.ax_alpha.axhline(np.nan, color=INK2, lw=1.3, ls="--")
+        self.blink_marks, = self.ax_alpha.plot([], [], ls="", marker="|", ms=7, color=MUTED,
+                                               transform=self.ax_alpha.get_xaxis_transform())
         self.hyp_line, = self.ax_hyp.plot([], [], color=BOARD, lw=2, drawstyle="steps-post")
         src = {"fake": "fake ADC (250 Hz timer replaying a test signal; no sensor)",
                "adc": "ADS1115, differential A0–A1", "adc-se": "ADS1115, single-ended A0"}[source]
@@ -393,7 +403,7 @@ class LiveView:
         self.show_eyes = eyes
         self.panel = TextPanel(fig.add_subplot(gs[:, 1]), [
             *([("eyes", "Eyes (alpha × delta vs eyes-open start)", True)] if eyes else []),
-            ("alpha", "Relative alpha now", True), ("rate", "Sample rate", False),
+            ("alpha", "Alpha now (5 s)", True), ("rate", "Sample rate", False),
             ("errors", "Missed samples / I2C errors / overflows", False), ("ptp", "Peak-to-peak (1 s)", False),
             ("line", "Mains (60 Hz) ratio", False), ("clip", "Clipped samples", False)])
         self.parity = ""
@@ -402,6 +412,9 @@ class LiveView:
         from eegml.quality import QualityTracker
         self.quality = QualityTracker()
         self.eyes = EyesTracker()
+        import dataclasses
+        from eegml import config as _cfg
+        self.alpha_ref = EyesTracker(dataclasses.replace(_cfg.EYES, use_delta=False))   # eyes-open alpha level
         self.banner = fig.text(0.98, 0.955, "", ha="right", va="center", fontsize=15, weight="bold",
                                bbox=dict(boxstyle="round,pad=0.45", lw=0))
         self.reason = fig.text(0.98, 0.905, "", ha="right", va="center", fontsize=10.5, color=INK)
@@ -420,6 +433,7 @@ class LiveView:
             now = time.time()
             wq = self.quality.add_window(ev[1], ev[4], ev[5], ev[6], now)
             self.win_bad.append(wq.level == "bad")
+            self.alpha_ref.add_window(ev[1], ev[2][2], ev[4], bad=wq.level == "bad")
             if self.show_eyes and self.source != "fake":
                 self.eyes.add_window(ev[1], ev[2][2], ev[4], bad=self.quality.status(now)[0] == "bad",
                                      logp_delta=ev[2][0])
@@ -485,9 +499,33 @@ class LiveView:
             ln.set_data(t, w[:, 1 + i])
         lo, hi = np.nanmin(w[:, 1:7]), np.nanmax(w[:, 1:7])
         self.ax_pow.set_ylim(lo - 0.3, hi + 0.3)
-        self.alpha_line.set_data(t, w[:, 7])
+        amp = np.sqrt(10.0 ** w[:, 3] / 128.0) / ALPHA_UV_FACTOR
+        clean = (w[:, 8] <= self.alpha_ref.s.blink_ptp_uv) & ~np.array(self.win_bad, dtype=bool)
+        smooth = np.full(len(w), np.nan)
+        for i in range(len(w)):
+            k = clean & (w[:, 0] > w[i, 0] - ALPHA_SMOOTH_S) & (w[:, 0] <= w[i, 0])
+            if k.sum() >= 2:
+                smooth[i] = np.median(amp[k])
+        self.alpha_raw.set_data(t, np.where(clean, amp, np.nan))
+        self.alpha_line.set_data(t, smooth)
+        self.blink_marks.set_data(t[~clean], np.full((~clean).sum(), 0.97))
+        base = None if self.alpha_ref.baseline is None else self.alpha_ref.baseline / ALPHA_UV_FACTOR
+        self.alpha_base.set_ydata([np.nan if base is None else base] * 2)
+        top = np.nanmax(np.r_[smooth, base or 0, 1.0])
+        self.ax_alpha.set_ylim(0, max(6.0, 1.25 * top))
         cur = w[-1]
-        self.panel.set("alpha", f"{cur[7]:.2f}")
+        now = smooth[-1]
+        alpha_note = ""
+        if self.source == "fake":
+            self.panel.set("alpha", f"{now:.1f} µV (test signal)" if np.isfinite(now) else "–")
+        elif not np.isfinite(now):
+            self.panel.set("alpha", "– (blink / movement)")
+        elif base is None:
+            left = self.alpha_ref.calibration_left(self.last_t)
+            self.panel.set("alpha", f"{now:.1f} µV")
+            alpha_note = f"Keep eyes open: the eyes-open alpha level is set in {left:.0f} s."
+        else:
+            self.panel.set("alpha", f"{now:.1f} µV  ({now / base:.1f}×)")
         from eegml.quality import classify_window
         mark = {"ok": "", "warn": "  ⚠", "bad": "  ✕"}       # icon beside the value; text stays ink
         self.panel.set("ptp", f"{cur[8]:.0f} µV" + mark[classify_window(cur[8], 0.0, 0.0).level])
@@ -503,9 +541,7 @@ class LiveView:
         else:
             left = max(0, WARMUP * EPOCH_S - self.last_t)
             warm = f"Warm-up: first stage in about {int(left // 60)}:{int(left % 60):02d} min"
-        if self.show_eyes and self.source != "fake" and self.eyes.state == "calibrating":
-            warm = "Eyes: keep them open while the baseline is taken.\n" + warm
-        self.panel.set_note("\n".join(s for s in (warm, self.parity) if s))
+        self.panel.set_note("\n".join(s for s in (alpha_note, warm, self.parity) if s))
 
 
 # ---------------------------------------------------------------- main
@@ -655,7 +691,8 @@ def main():
     l_.add_argument("--source", choices=LIVE_COMMANDS, default="fake")
     l_.add_argument("--port", default="COM5")
     l_.add_argument("--seconds", type=float, default=0, help="stop after this long (0 = until the window closes)")
-    l_.add_argument("--no-eyes", action="store_true", help="hide the Eyes: open / closed field (emergency off)")
+    l_.add_argument("--eyes", action="store_true",
+                    help="also show the experimental Eyes: open / closed field (not for the demo: 12-09 live tests)")
     o = sub.add_parser("oura", help="everything the Oura ring recorded for one night and day")
     o.add_argument("--day", help="YYYY-MM-DD (default: latest stored night)")
     src = o.add_mutually_exclusive_group()
@@ -705,7 +742,7 @@ def main():
             delay = 0.0
         th = threading.Thread(target=replay_source, args=(q, stop, a.subject, a.max_epochs, a.port, delay), daemon=True)
     else:
-        view = LiveView(fig, a.source, eyes=not a.no_eyes)
+        view = LiveView(fig, a.source, eyes=a.eyes)
         th = threading.Thread(target=live_source, args=(q, stop, a.port, a.source), daemon=True)
     th.start()
     t_start = time.time()

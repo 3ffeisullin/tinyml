@@ -78,7 +78,7 @@ def test_live_view_eyes_field_and_switch():
         return ("win", float(t), [lp + 1.0, 3.5, lp, 3.2, 3.6, 2.9], 0.1, ptp, 0.001, 0.0)
 
     fig = plt.figure()
-    v = dd.LiveView(fig, "adc")
+    v = dd.LiveView(fig, "adc", eyes=True)
     for t in range(1, 41):
         v.on(win(t, 3.0))
     for t in range(41, 56):
@@ -88,15 +88,17 @@ def test_live_view_eyes_field_and_switch():
     plt.close(fig)
 
     fig = plt.figure()
-    v = dd.LiveView(fig, "fake")
+    v = dd.LiveView(fig, "fake", eyes=True)
     v.on(win(1, 3.0))
     v.redraw()
     assert v.panel.vals["eyes"].get_text() == "n/a (test source)"
     plt.close(fig)
 
     fig = plt.figure()
-    v = dd.LiveView(fig, "adc", eyes=False)
-    v.on(win(1, 3.0))
+    v = dd.LiveView(fig, "adc")                             # default: no eyes field; alpha in uV
+    for t in range(1, 41):
+        v.on(win(t, 3.0 * 1.14))
     v.redraw()
     assert "eyes" not in v.panel.vals
+    assert v.panel.vals["alpha"].get_text() == "3.0 µV  (1.0×)"
     plt.close(fig)
