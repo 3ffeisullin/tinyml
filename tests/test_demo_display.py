@@ -64,6 +64,7 @@ def test_eyes_label():
     assert eyes_label("adc", "ok", "open") == "open"
     assert eyes_label("adc", "warn", "closed") == "closed"
     assert eyes_label("adc", "ok", "unsure") == "–"
+    assert eyes_label("adc", "ok", "calibrating", 0.0) == "calibrating…"
 
 
 def test_live_view_eyes_field_and_switch():
@@ -258,4 +259,22 @@ def test_reset_eyes_level_button():
 
     fig = plt.figure()
     assert dd.LiveView(fig, "fake").reset_button is None        # test source: no eyes, no reset
+    plt.close(fig)
+
+
+def test_calibration_waits_for_calm_windows_message():
+    import math
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc", tone=dd.EyesTone(play=None))
+    for t in range(1, 60):                                   # every window blink-sized: no level yet
+        lp = math.log10(3.0 ** 2 * 128.0)
+        v.on(("win", float(t), [lp, 3.5, lp, 3.2, 3.6, 2.9], 0.1, 450.0, 0.001, 0.0))
+    v.redraw()
+    assert "Waiting for a calm signal: 0 of 15 clean windows" in v.panel.note.get_text()
+    assert v.panel.vals["eyes"].get_text() == "calibrating…"
     plt.close(fig)

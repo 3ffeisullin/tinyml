@@ -116,7 +116,7 @@ def eyes_label(source: str, level: str, state: str, left_s: float = 0.0) -> str:
     if level in ("bad", "none") or state == "unsure":
         return "–"
     if state == "calibrating":
-        return f"calibrating {left_s:.0f} s"
+        return f"calibrating {left_s:.0f} s" if left_s >= 1 else "calibrating…"
     return state
 
 
@@ -693,7 +693,11 @@ class LiveView:
         alpha_note = ""
         if self.source != "fake" and base is None:
             left = self.alpha_ref.calibration_left(self.last_t)
-            alpha_note = f"Keep eyes open and still: the eyes-open alpha level is set in {left:.0f} s."
+            need = self.alpha_ref.s.baseline_min
+            got = len(self.alpha_ref.base_vals)
+            alpha_note = (f"Keep eyes open and still: the eyes-open alpha level is set in {left:.0f} s." if left >= 1 else
+                          f"Waiting for a calm signal: {got} of {need} clean windows (blinks / movement don't count). "
+                          "Sit still; if this doesn't move, press the electrodes or re-gel.")
         elif self.source != "fake" and self.alpha_ref.level_unsure:
             alpha_note = ("Eyes-open level unsure (mostly blinks / movement while it was taken): "
                           "sit still, eyes open, then press Reset eyes level.")
