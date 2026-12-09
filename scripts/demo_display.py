@@ -454,6 +454,11 @@ class LiveView:
         self.ax_pow.set_xlim(-self.WINDOW_S, 0)
         self.ax_alpha.set_ylim(0, 10)
         hypnogram_axes(self.ax_hyp, f"Stages from the board (first stage after {WARMUP} epochs = 5 min)")
+        if source != "fake":
+            # 12-09: awake on Fp1, eye movements and closed-eye drift gave stray N2/N3 (and REM) epochs.
+            self.ax_hyp.text(1.0, -0.36, "Awake on a forehead electrode: eye movements look like deep-sleep slow "
+                             "waves, so stray N2 / N3 epochs can appear.", transform=self.ax_hyp.transAxes,
+                             ha="right", va="top", fontsize=9, color=INK2, style="italic")
         self.ax_hyp.set_xlabel("minutes since start", color=INK2, fontsize=9)
         self.ax_hyp.set_xlim(0, 30)
         self.pow_lines = [self.ax_pow.plot([], [], color=c, lw=2, label=b)[0] for b, c in zip(BANDS, BAND_COLOURS)]
