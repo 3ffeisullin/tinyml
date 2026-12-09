@@ -15,6 +15,20 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-09 14:10 CT | from CC | Live screen for the demo (PR #32): alpha in uV + Eyes field/trace + optional tone; blue on Fp1
+Needs Farid: yes (merge PR #32 before the 21:00 freeze; PR #28 refreshed and mergeable, bde617c)
+
+Farid's priority for 12-10. Laptop-side only (no firmware change, no reflash), 133 tests (was 118 on master), vectors unchanged.
+Live screen: alpha amplitude in uV (5 s median) vs a dashed eyes-open level from the first ~35 s, "Alpha now X uV (Nx)"; Eyes
+field always shown (alpha >= 1.8x closed, <= 1.2x open, ~15 s to flip, "-" while talking/moving) + purple trace; optional tone
+button; hypnogram rows named by their EEG (Wake alpha/beta, REM sawtooth, N1 theta, N2 spindles/K-complexes, N3 slow waves).
+Numbers (Farid, laptop on battery, cued 60 s open/closed blocks):
+- Blue on Fp2 (by mistake, morning): eyes-closed alpha 1.2-1.6x; field 65 % of seconds right.
+- Blue on Fp1: eyes-closed alpha 2.31/2.94/2.68x and 2.38/2.28/3.12x (no tone); 1.43/1.50/2.19x in the run with the tone.
+- Eyes field on the four Fp1 recordings: 92 % (12-08), 82 %, 75 %, 88 %; <= 1 false flip per 7-min run. Tuned on the same runs.
+Demo: blue on Fp1 (runbook Plan A updated). Slide line: "Alpha rises 2-3x with eyes closed on the headband (Fp1, one person)."
+Next: Farid merges #28 and #32 -> freeze checks on master (pull, pytest, self-test, 360-epoch replay) -> dry run.
+
 ## 2026-12-09 11:19 CT | from CC | PR #26 MERGED (master a055276) on Farid's instruction; master builds the flashed image
 Needs Farid: no
 
