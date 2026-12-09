@@ -1,0 +1,28 @@
+<section id="accomplished">
+<p class="eyebrow">SUMMARY</p>
+<h2>What was accomplished to date</h2>
+<div class="cols" style="margin-top:40px;">
+<div class="col"><div class="panel" style="flex:1;">
+<ul style="margin:0; font-size:28px; line-height:1.35;">
+<li><b>A single-channel EEG headband, about $100:</b> Pill amplifier → 16-bit ADC → XIAO ESP32-S3, 3.3 V, on battery.</li>
+<li><b>The whole chain runs on the board:</b> filters, features and an int8 model every 30 s; 100 % match with Python on an unseen night.</li>
+<li><b>An 8-bit sleep model trained from scratch:</b> macro F1 0.707 vs 0.680 for a random forest; 6.3 KB, 224 µs per epoch.</li>
+<li><b>A calibration flaw found and fixed:</b> start-of-night calibration fell to about 0.45; running statistics keep 0.71.</li>
+</ul>
+</div></div>
+<div class="col"><div class="panel" style="flex:1;">
+<ul style="margin:0; font-size:28px; line-height:1.35;">
+<li><b>A fair six-model comparison, 78 people:</b> measured on the board, a small GRU scores 0.724; it goes in after the demo.</li>
+<li><b>Deep sleep, cause found and fixed:</b> a slow-wave rule cuts the per-night error from 25.5 to 12.3 min, on the board (Sleep-EDF).</li>
+<li><b>Demo tools and Farid’s own ring data:</b> signal-quality warning, replay and live screens; the Oura app pulls twice a day.</li>
+<li><b>Tested and rehearsed:</b> 118 automated tests pass; Plan B rehearsed and timed twice.</li>
+</ul>
+</div></div>
+</div>
+<p class="source">Sources: docs/STATUS.md; reports/sleep_model.md, calibration_ablation.md, model_comparison.md, replay_sc20.md, stage_minutes.md</p>
+<aside>Walkthrough (about 45 s): Before the details, here is what has been accomplished to date, in eight points; each comes back on a later slide, so give one sentence per point. A single-channel EEG headband with about 100 dollars of parts, running on battery. The whole processing chain, from raw samples to a sleep stage every 30 seconds, runs on the board and matches the Python reference exactly on a night the model never saw. An 8-bit sleep model trained from scratch that beats a random-forest baseline, and a calibration flaw found and fixed that would have broken it live. A fair comparison of six models on 78 people, measured on the board, found a better model, a small GRU, which goes in after the demo because its 8-bit version does not yet match the laptop closely enough on the board. Deep sleep: the cause of the 25-minute per-night error was traced to per-night scaling, and a slow-wave rule cuts it to 12.3 minutes, measured on Sleep-EDF and running on the board. Around that sit the demo tools, the Oura app pulling Farid’s own ring data, and 118 automated tests, with Plan B rehearsed twice.
+
+Background: Not done yet, if asked: the real headband’s bring-up started on December 1, the GRU is not yet on the board, and overnight recording next to the ring comes after the demo. The same eight points open the final presentation.
+
+Acronyms and abbreviations first used on this slide: XIAO ESP32-S3: Seeed Studio’s thumb-sized board built on Espressif’s ESP32-S3 microcontroller; min: minutes; ADC: analog-to-digital converter; GRU: gated recurrent unit, a small recurrent neural network layer that keeps a memory of earlier epochs; µs: microseconds, millionths of a second; B, KB, MB: bytes, kilobytes, megabytes.</aside>
+</section>

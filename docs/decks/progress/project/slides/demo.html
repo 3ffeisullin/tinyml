@@ -1,0 +1,18 @@
+<section id="demo">
+<p class="eyebrow">DEMO · WEDNESDAY 2026-12-09 · RUNBOOK IN THE REPO</p>
+<h2>Four segments, about 12–15 minutes, Plan B rehearsed twice</h2>
+<div class="tl">
+<div class="tl-step" style="--i:0"><p class="tl-date">1 · 3–4 min</p><h3>A night it never saw</h3><p class="small">The board stages 3 h of a held-out night in ~3 min: identical to Python on every epoch, ~67 % agreement with the experts.</p></div>
+<div class="tl-step" style="--i:1"><p class="tl-date">2 · 3–5 min</p><h3>Live signal</h3><p class="small">Plan B: the board’s test source. The headband (Plan A) waits for the Pill, arriving 12-11.</p></div>
+<div class="tl-step parts" style="--i:2"><p class="tl-date">3 · 2 min</p><h3>Oura ring</h3><p class="small">Farid’s own nights from the ring; the 14 sample nights if it hasn’t synced.</p></div>
+<div class="tl-step demo" style="--i:3"><p class="tl-date">4 · 1 min</p><h3>Close</h3><p class="small">6.3 KB model, 225 µs; board = PC on 1,023 epochs with the rule; deep sleep 25.5 → 12.3 min (Sleep-EDF).</p></div>
+</div>
+<p class="body" style="margin-top:36px">Timed again 11-30 from master (107 tests): 360-epoch replay in 2 min 52 s on both runs, board = PC 100 %, 66.9 % vs experts; on-board self-test 0/20 out of tolerance; test source 249.99 Hz, 0 missed samples; Oura screens 1.3 s; no-board fallback ~11 s.</p>
+<div class="safety"><p><b>Safety:</b> a projector counts as mains. Plan A with a projector goes through the USB isolator; otherwise laptop on battery with the charger unplugged.</p></div>
+<p class="source">Source: docs/demo-runbook.md</p>
+<aside>Walkthrough (about 1.5 min): Four segments, about 12 to 15 minutes. One, three to four minutes: the board stages three hours of a held-out night in about three minutes, identical to Python on every epoch, about 67 percent agreement with the experts. Two, three to five minutes: live signal from the board’s test source, Plan B; the headband, Plan A, waits for the Pill, which arrives on December 11. Three, two minutes: Farid’s own Oura nights, or the 14 sample nights if the ring has not synced. Four, one minute: the closing numbers, 6.3 kilobytes, 225 microseconds, board equals PC on all 1,023 epochs with the slow-wave rule, and the deep-sleep error cut from 25.5 to 12.3 minutes per night on Sleep-EDF. The demo image is the deployed model with the rule. Then read the timing line from November 30 and finish on the safety line about the projector.
+
+Background: The demo is now on Wednesday December 9, because the parts are late. Plan A runs only if they arrive and are brought up and dry-run by Tuesday December 8; Plan B is the same with the live view on the board’s fake source. On the fake source the banner shows “Check signal: mains hum”, which is expected: the test signal carries 60 hertz hum on purpose, and the quality check catches it, so say so before anyone asks. The replay and live views share one serial port, so they run one after the other. If asked about deep sleep: experts agree on only about 67 percent of deep-sleep epochs; per epoch ours is near expert level, per night it is off by about 25 minutes, and calibrated slow-wave features are next.
+
+Acronyms and abbreviations first used on this slide: PC: personal computer, here the laptop.</aside>
+</section>

@@ -1,0 +1,20 @@
+<section id="decision">
+<p class="eyebrow">DECISION AND NEXT STEPS · REQ-ML-07 DECISION RULE</p>
+<h2>Demo: the deployed model with the slow-wave rule; the GRU after</h2>
+<div class="grid3" style="margin-top:44px">
+<div class="card" style="--i:0"><p class="big">−13.2 min</p><h3>Slow-wave rule, deep sleep</h3><p class="small">25.5 → 12.3 min per night [−17.1, −9.6]. Board = Python 100 % / 99.9 %.</p></div>
+<div class="card" style="--i:1"><p class="big">+0.039</p><h3>Macro F1, GRU vs deployed</h3><p class="small">0.724 vs 0.685; with the rule 0.753. No extra deep-sleep gain.</p></div>
+<div class="card" style="--i:2"><p class="big">99.5 %</p><h3>GRU + rule on the board</h3><p class="small">Below the 99.9 % gate: int8 activations drift through the GRU state. After the demo.</p></div>
+</div>
+<div class="grid3" style="margin-top:32px">
+<div class="card" style="--i:3;background:var(--paper2)"><p class="tag">DONE 12-03 · DEMO IMAGE</p><h3>C0 + rule on the board</h3><p class="small">Replay 100 % / 99.9 %; 3.9 µs per sample; fallback C0 image built.</p></div>
+<div class="card" style="--i:4;background:var(--paper2)"><p class="tag">AFTER THE DEMO</p><h3>Make the GRU match</h3><p class="small">Float GRU cell on the board, or a laptop reference with TFLM’s int8 math; then re-run the gate.</p></div>
+<div class="card" style="--i:5;background:var(--paper2)"><p class="tag">AFTER THE DEMO · 3</p><h3>C4 raw-EEG network</h3><p class="small">The last candidate, using the XIAO’s PSRAM.</p></div>
+</div>
+<p class="source">Sources: reports/model_comparison.md “What this means”; docs/model-comparison.md (PR #19, merged 11-28)</p>
+<aside>Walkthrough (about 1.5 min): Read the title first: the demo runs the deployed model with the slow-wave rule, and the GRU comes after the demo. Three tiles. The slow-wave rule cuts the deep-sleep error by 13.2 minutes per night, from 25.5 to 12.3, without touching the model, and on the board it gives Python’s stage on 100 percent of one held-out night and 99.9 percent of the other. The GRU adds 0.039 macro F1, 0.753 with the rule, but no extra deep-sleep gain. And the reason it is not in the demo: with the rule, the GRU matched the laptop on only 99.5 and 99.3 percent of the two held-out nights, below the 99.9 percent gate we set in advance. The slow-wave counts were identical on every epoch, so the difference is the model: the board’s 8-bit sigmoid and tanh round slightly differently, and the GRU carries that through its state over the night. Then the next steps: the demo image is done, with a fallback image of the deployed model built; after the demo, make the GRU match, either with a floating-point GRU cell on the board or with a laptop reference that reproduces the board’s 8-bit arithmetic; and C4, a raw-EEG network using the XIAO’s PSRAM.
+
+Background: the final GRU has 32 units and was trained on 77 of the 78 people, leaving out subject 20, the replay night. On the board it uses a 2,712-byte arena and 1.5 milliseconds per epoch, and its errors on subject 20 were inside the cross-validation range; only the agreement gate failed. The freeze rule, fixed before the run, said: the GRU with the rule only if every gate passes, otherwise the deployed model with the rule. Farid confirmed that on December 3.
+
+Acronyms and abbreviations first used on this slide: TFLM: TensorFlow Lite for Microcontrollers; int8: 8-bit integer; PSRAM: pseudo-static RAM, the extra memory on the XIAO ESP32-S3.</aside>
+</section>

@@ -1,0 +1,19 @@
+<section id="risks">
+<p class="eyebrow">RISKS</p>
+<h2>Risks: the parts, the live signal and deep sleep</h2>
+<table class="tbl" style="font-size:24px">
+<tr><th style="width:40%">Risk</th><th style="width:25%">Effect</th><th>Mitigation</th></tr>
+<tr><td>Pill backordered; Amazon order arrives 12-11</td><td>No live headband at the demo</td><td>Plan B: Sleep-EDF replay on the board; bring-up from 12-11</td></tr>
+<tr><td>GRU differs from the laptop on the board (99.5 %)</td><td>Best model not in the demo</td><td>Demo on C0 + rule; fix int8 activations after</td></tr>
+<tr><td>ADS1115 clock is only ±10 % accurate</td><td>Rate 225–275 Hz</td><td>Measure at bring-up; correct the rate</td></tr>
+<tr><td>Rule needs absolute µV (55 µV)</td><td>Headband use waits</td><td>Gain calibration + Fp1–M to Fpz-Cz mapping after 12-11</td></tr>
+<tr><td>Held-out night 0.670 vs 0.768 cross-validated</td><td>Demo staging looks weaker</td><td>Quote CV; replay proves exact match</td></tr>
+<tr><td>Training lead Fpz-Cz, ours Fp1–mastoid</td><td>Accuracy on us unknown</td><td>Gain calibration; real nights with Oura</td></tr>
+</table>
+<p class="source">Sources: docs/STATUS.md, docs/deep-sleep.md, reports/stage_minutes.md, reports/replay_sc20.md</p>
+<aside>Walkthrough (about 1 min): Go row by row: risk, effect, mitigation. The Pill is backordered at Crowd Supply and Mouser, and the Amazon order arrives on December 11, after the demo, so there is no live headband on Wednesday; the demo runs Plan B, the Sleep-EDF replay on the board, and bring-up starts on the 11th. The GRU, with the rule, agrees with the laptop on only 99.5 percent of a held-out night, below the 99.9 percent gate, so the demo runs the deployed model with the rule, which passed at 100 percent; the GRU’s 8-bit activations get fixed after the demo. The ADS1115’s clock is only accurate to plus or minus 10 percent, so the rate could be 225 to 275 hertz; it is measured at bring-up and corrected. The rule uses an absolute threshold, 55 microvolts, so on the headband it has to wait for the gain calibration and a mapping from our Fp1-to-mastoid lead to Sleep-EDF’s Fpz-Cz. The held-out night scores 0.670 against 0.768 cross-validated: quote the CV figure; the replay proves the exact match. And the training lead is Fpz-Cz while ours is Fp1 to mastoid, so accuracy on us is unknown until calibration and real nights.
+
+Background: The parts slipped past December 4, so the demo moved again, to December 9; Plan B is already rehearsed. If an improved model with absolute slow-wave features goes in, the replay part of the demo is unaffected, because Sleep-EDF is in true microvolts; the live view on the headband would need the Pill’s calibrated gain before its stages mean anything. An electrode slipping mid-demo is the main live risk still open: the screen should say bad signal rather than show staged noise. On the held-out night the board called 45 minutes of deep sleep where the experts scored 2, so be ready for that question.
+
+Acronyms and abbreviations first used on this slide: CV: cross-validated, the accuracy measured on held-out subjects across folds.</aside>
+</section>

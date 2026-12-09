@@ -1,0 +1,25 @@
+<section id="quality">
+<p class="eyebrow">SIGNAL-QUALITY WARNING · PR #7 · REQ-FEAT-08</p>
+<h2>If an electrode slips, the screen says so instead of staging noise</h2>
+<div class="grid3">
+<div class="card" style="--i:0"><p class="big">✓ OK</p><h3>Signal OK</h3><p class="small">Every check passes over the last 5 one-second windows.</p></div>
+<div class="card" style="--i:1"><p class="big" style="color:var(--accent)">⚠ Check</p><h3>Check signal</h3><p class="small">A blink or movement, some mains hum: one bad second only warns.</p></div>
+<div class="card" style="--i:2"><p class="big" style="color:var(--ink)">✕ Bad</p><h3>Bad signal, with the reason</h3><p class="small">3 of the last 5 windows bad: electrode off, mains hum, movement, flat line.</p></div>
+</div>
+<div class="cols" style="margin-top:32px">
+<div class="col panel" style="--i:3">
+<p class="tag">WHAT IT CHECKS, EACH SECOND</p>
+<p class="body">Peak-to-peak (flat &lt; 2 µV, warn &gt; 200, bad &gt; 500), mains ratio (warn 0.5, bad 2.0), clipping, no data for 3 s, missed samples.</p>
+</div>
+<div class="col panel hot" style="--i:4">
+<p class="tag">ON SCREEN</p>
+<p class="body">A banner with the reason; bad stretches tinted; epochs staged from mostly bad signal hatched as unreliable.</p>
+</div>
+</div>
+<p class="source">Sources: eegml/quality.py, eegml/config.py (QualitySpec), docs/bringup.md step 7</p>
+<aside>Walkthrough (about 1 min): Three states, left to right. OK: every check passes over the last five one-second windows. Check: a single bad second, from a blink, movement or some mains hum, only warns. Bad: three of the last five windows bad, and the banner names the reason, such as electrode off, mains hum, movement or a flat line. Below, what is checked each second: peak-to-peak amplitude, flat under 2 microvolts, warning over 200 and bad over 500; the mains-hum ratio, warning at 0.5 and bad at 2.0; clipping; no data for three seconds; and missed samples. On screen, the banner shows the reason, bad stretches are tinted and epochs staged mostly from bad signal are hatched as unreliable.
+
+Background: This closes the main open risk for a live demo. The thresholds are starting values chosen from typical forehead EEG, which is mostly under 150 microvolts; they get set properly at bring-up step 7, after the Pill’s gain is calibrated, with the board on battery or the USB isolator only. Status: REQ-FEAT-08 flags are partial until then.
+
+Acronyms and abbreviations first used on this slide: OK: okay; signal passes every check.</aside>
+</section>

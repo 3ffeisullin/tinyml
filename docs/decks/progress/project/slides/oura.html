@@ -1,0 +1,19 @@
+<section id="oura">
+<p class="eyebrow">OURA APP · TASK 5 DONE · PR #6</p>
+<h2>The Oura app runs on its own, twice a day</h2>
+<div class="split" style="margin-top:36px">
+<div class="left"><img src="/_blob/948ab814d26eabe1b9a28f66446343f5" alt="Farid's Oura night ending 2026-11-27: sleep stages, heart rate and HRV through the night, deep sleep per night over five nights, and the sleep and readiness scores" style="width:1020px;height:540px;object-fit:contain;background:#FBFAF7;border:2px solid var(--line);border-radius:12px"><p class="small" style="margin-top:12px">Farid’s night of 11-26/27: asleep 5 h 56 min, deep sleep only 10 min by Oura’s count, against 24–44 min on the four nights before. Since then: 5.5, 20 and 49 min.</p></div>
+<div class="right">
+<div class="kpi"><h3>Sign-in</h3><p class="small">OAuth2 + PKCE; tokens in Windows Credential Manager, refreshed under a lock.</p></div>
+<div class="kpi"><h3>Data</h3><p class="small">All data from the granted scopes, 3-day re-pull, stored in UTC.</p></div>
+<div class="kpi"><h3>Schedule</h3><p class="small">Pulls at 09:30 and 21:30; live data: 8 nights as of 11-30.</p></div>
+<div class="kpi warn"><h3>Requirements</h3><p class="small">01, 02, 04–07 done; 03 partial; 08, 09 open.</p></div>
+</div>
+</div>
+<p class="source">Sources: hub/oura_app/, reports/oura_live_2026-11-27.png (branch docs/oura-night-1127), docs/STATUS.md §0</p>
+<aside>Walkthrough (about 1 min): Start with the quote: Farid’s night of November 26 to 27, 5 hours 56 minutes asleep and only 10 minutes of deep sleep by Oura’s count, against 24 to 44 minutes on the four nights before; since then 5.5, 20 and 49 minutes. Then the four rows. Sign-in uses OAuth2 with PKCE, and the tokens live in Windows Credential Manager, refreshed under a lock. Data: everything the granted scopes allow, with a three-day re-pull, stored in UTC. Schedule: pulls at 09:30 and 21:30; 8 nights as of November 30. Requirements: 01, 02 and 04 to 07 done, 03 partial, 08 and 09 open.
+
+Background: This is Farid’s own ring, pulled through the Oura API on the morning of November 27; he decided on November 24 that his data may be shown. Oura put only 10 minutes of that night in deep sleep, against 24 to 44 minutes on the four earlier nights. That swing is exactly the kind of single-night number the project exists to check: the ring infers stages from heart rate, HRV, movement and temperature, not brain waves, so we can’t yet say whether the night really had so little deep sleep. The headband will. The ring wasn’t worn on the night of November 25 to 26, so that night is missing. By November 30 the app held 8 nights. After four nights under 25 minutes, the night of November 29 to 30 had 49 minutes of deep sleep, the most of all eight, in a short night of 5 hours 17 minutes; the eight-night average is 27 minutes. The 14 demo sample nights remain the fallback. Oura’s API terms restrict AI processing of its data, so Oura’s stages are compared with the headband’s, not used for training, until those terms are reviewed.
+
+Acronyms and abbreviations first used on this slide: UTC: Coordinated Universal Time.</aside>
+</section>

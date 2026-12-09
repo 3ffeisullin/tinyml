@@ -1,0 +1,19 @@
+<section id="calib">
+<p class="eyebrow">KEY FINDING · REQ-FEAT-10</p>
+<h2>Calibrating at the start of the night breaks the model; running statistics fix it</h2>
+<div class="chart" aria-label="Macro F1 by standardisation method">
+<div class="bar-row"><p class="bar-label">Whole-night statistics (not possible live)</p><div class="bar-track"><div class="bar night" style="width:796px"></div></div><p class="bar-val">0.740</p></div>
+<div class="bar-row"><p class="bar-label">Calibrate on the first 60 s</p><div class="bar-track"><div class="bar" style="width:484px"></div></div><p class="bar-val">0.450</p></div>
+<div class="bar-row"><p class="bar-label">Calibrate on the first 5 min</p><div class="bar-track"><div class="bar" style="width:497px"></div></div><p class="bar-val">0.462</p></div>
+<div class="bar-row"><p class="bar-label">Calibrate on the first 10 min</p><div class="bar-track"><div class="bar" style="width:478px"></div></div><p class="bar-val">0.445</p></div>
+<div class="bar-row"><p class="bar-label">Running statistics, whole-night model</p><div class="bar-track"><div class="bar" style="width:703px"></div></div><p class="bar-val">0.654</p></div>
+<div class="bar-row"><p class="bar-label">Trained and tested on first 5 min</p><div class="bar-track"><div class="bar" style="width:647px"></div></div><p class="bar-val">0.602</p></div>
+<div class="bar-row"><p class="bar-label"><b>Trained and tested on running stats (deployed)</b></p><div class="bar-track"><div class="bar deployed" style="width:763px"></div></div><p class="bar-val">0.710</p></div>
+<div class="bar-row"><p class="bar-label">Random forest baseline, no standardisation</p><div class="bar-track"><div class="bar ref" style="width:731px"></div></div><p class="bar-val">0.680</p></div>
+</div>
+<p class="legend-note">Macro F1 of the float dense net, same 5-fold leave-subjects-out split; bars scaled 0 to 0.8. Rows 2–5 use a model trained on whole-night statistics.</p>
+<p class="source">Source: reports/calibration_ablation.md</p>
+<aside>Walkthrough (about 1 min): Read the bars top to bottom. Whole-night statistics give 0.740, but the board cannot know the whole night in advance. Calibrating on the first 60 seconds, 5 minutes or 10 minutes of the night collapses the score to about 0.45, below the random forest. Running statistics with the whole-night model recover to 0.654; training and testing on the first five minutes gives 0.602. The deployed choice, training and testing on running statistics, gives 0.710. The random forest at 0.680 is the baseline to beat. The lesson: the requirement REQ-FEAT-10 was rewritten from a start-of-night calibration to running statistics.
+
+Background: The first model was standardised with each night’s full mean and standard deviation, which the device can’t know in advance. Using only the first minutes of the night, which are mostly wake, dropped macro F1 from 0.74 to about 0.45, below the random forest. A running mean and standard deviation, updated every epoch and used for training as well as testing, keeps 0.71, so the requirement REQ-FEAT-10 was changed from a start-of-night calibration to running statistics.</aside>
+</section>

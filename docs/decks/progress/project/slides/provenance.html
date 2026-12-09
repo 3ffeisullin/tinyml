@@ -1,0 +1,31 @@
+<section id="provenance">
+<p class="eyebrow">WHERE THE MODEL COMES FROM</p>
+<h2>Trained from scratch on public, expert-scored sleep recordings</h2>
+<div class="cols" style="margin-top:40px">
+<div class="col panel" style="--i:0">
+<p class="tag">THE DATA</p>
+<ul>
+<li>Sleep-EDF Expanded, PhysioNet (ODC-By 1.0)</li>
+<li>20 people, 20,626 expert-scored epochs</li>
+<li>One channel: Fpz-Cz, near our forehead lead</li>
+<li>Stages scored by hand by sleep technicians</li>
+</ul>
+</div>
+<div class="col panel hot" style="--i:1">
+<p class="tag">THE MODEL AND ITS TESTS</p>
+<ul>
+<li>Our own scripts; nothing pre-trained</li>
+<li>Tested on people it hadn’t seen (5 rounds)</li>
+<li>Board model: all 20 people, commit 2fb6c77</li>
+<li>Board checked on subject 20, never trained on</li>
+</ul>
+</div>
+</div>
+<div class="safety"><p><b>Not tested yet:</b> our own headband and Fp1–mastoid placement, real nights next to the Oura Ring, and people outside the dataset.</p></div>
+<p class="source">Source: docs/model-provenance.md</p>
+<aside>Walkthrough (about 1 min): Two columns. The data: Sleep-EDF Expanded on PhysioNet, under the ODC-By licence; 20 people, 20,626 epochs scored by hand by sleep technicians; one channel, Fpz-Cz, close to our forehead lead. The model and its tests: our own scripts, nothing pre-trained; tested in five rounds on people it had not seen; the board model trained on all 20 people at commit 2fb6c77; and the board checked on subject 20, which it never trained on. Then read the red line honestly: not yet tested on our own headband, our Fp1-to-mastoid placement, real nights next to the Oura Ring, or people outside the dataset.
+
+Background: Sleep-EDF comes from a 1987 to 1991 study of healthy adults recorded at home in the Netherlands, published on PhysioNet; we used the first night of subjects 0 to 19. Accuracy was measured in five rounds, each training on 16 people and testing on 4 it had never seen; inside each round three training people were held back to decide when to stop. The model on the board was then trained on all 20 people, and re-running the script rebuilds the identical file. The 8-bit compression was calibrated on 1,000 epochs from training people only. The technicians who scored the stages also saw eye-movement and chin-muscle channels, which our model does not get, one reason REM and quiet wake are hard to tell apart.
+
+Acronyms and abbreviations first used on this slide: Fpz-Cz: the lead from Fpz (forehead midline) to Cz (top of the head, midline) in the 10–20 system; ODC-By: Open Data Commons Attribution License.</aside>
+</section>

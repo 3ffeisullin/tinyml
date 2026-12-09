@@ -1,0 +1,33 @@
+<section id="measured">
+<p class="eyebrow">MEASURED ON THE XIAO ESP32-S3 · REQ-ML-04, REQ-ML-07</p>
+<h2>Estimates were wrong both ways: measure on the board</h2>
+<div class="cols" style="margin-top:44px">
+<div class="col panel">
+<p class="tag">MEMORY: ESTIMATES 4–15× TOO HIGH</p>
+<h3>Arena, laptop estimate vs used on the board</h3>
+<p class="small" style="margin-top:28px;color:var(--ink);font-weight:600">C0, the deployed net</p>
+<div style="display:flex;align-items:center;gap:20px;margin-top:10px"><div style="width:137px;height:32px;background:var(--bar-grey);border-radius:6px"></div><p class="small" style="margin:0">7,168 B estimated</p></div>
+<div style="display:flex;align-items:center;gap:20px;margin-top:10px"><div style="width:18px;height:32px;background:var(--blue);border-radius:6px"></div><p class="small" style="margin:0"><b style="color:var(--ink)">956 B</b> used</p></div>
+<p class="small" style="margin-top:28px;color:var(--ink);font-weight:600">C2, the windowed TCN</p>
+<div style="display:flex;align-items:center;gap:20px;margin-top:10px"><div style="width:470px;height:32px;background:var(--bar-grey);border-radius:6px"></div><p class="small" style="margin:0">35.8 KB estimated</p></div>
+<div style="display:flex;align-items:center;gap:20px;margin-top:10px"><div style="width:62px;height:32px;background:var(--blue);border-radius:6px"></div><p class="small" style="margin:0"><b style="color:var(--ink)">4,732 B</b> used</p></div>
+<p class="small" style="margin-top:28px">Every candidate is far inside the limits: at most 2.8 KB of the 32 KB arena, 2.2 ms of 50 ms, 19 KB of 64 KB flash.</p>
+</div>
+<div class="col panel hot">
+<p class="tag">RESULTS: THE ESTIMATE MISSED A WRONG ANSWER</p>
+<h3>Does the board compute the laptop’s int8 result?</h3>
+<ul>
+<li><b style="color:var(--on-dark)">C2b streaming TCN:</b> same stage on 1,025 / 1,025 epochs of a held-out night (100 %)</li>
+<li><b style="color:var(--on-dark)">C2c GRU:</b> 1,024 / 1,025 (99.9 %); outputs within 3 int8 steps</li>
+<li><b style="color:var(--on-dark)">C2 windowed TCN:</b> 0 / 8 outputs exact, up to 44 steps off; TFLite Micro computes its dilated convolutions differently</li>
+<li><b style="color:var(--on-dark)">Demo firmware restored</b> afterwards, same build size: 360-epoch replay, 100.00 % agreement</li>
+</ul>
+</div>
+</div>
+<p class="source">Sources: reports/xiao_model_bench_2026-11-28.txt, xiao_step_replay_2026-11-28.txt, model_comparison.md (PR #19, merged 11-28)</p>
+<aside>Walkthrough (about 1 min): The point of the slide is in the title: estimates were wrong in both directions, so measure on the board. Left side, memory: the laptop estimated 7,168 bytes of arena for C0; the board used 956. For the windowed TCN, 35.8 kilobytes estimated, 4,732 bytes used. Every candidate fits easily. Right side, results: the streaming TCN matched the laptop on 1,025 of 1,025 epochs; the GRU on 1,024 of 1,025, within 3 int8 steps; but the windowed TCN got 0 of 8 outputs exact, up to 44 steps off, because TFLite Micro computes its dilated convolutions differently. Close on the bottom line: the demo firmware was restored afterwards and re-checked, 100 percent on the 360-epoch replay.
+
+Background: All measured on November 28 over USB from the laptop, with no electrodes attached. The laptop's arena estimates were four to fifteen times too high, which would have ruled out models that actually fit easily. In the other direction, the estimate said the windowed TCN fits, and it does, but the board's answers differ from the laptop's: the converter turns its dilated convolutions into space-to-batch operations that TensorFlow Lite Micro computes differently. The streaming form of the same network avoids them and matches exactly. The full-night test kept the model's state on the board for all 1,025 epochs. The demo firmware was put back afterwards and re-checked.
+
+Acronyms and abbreviations first used on this slide: TFLite Micro: TensorFlow Lite for Microcontrollers, Google’s runtime for small neural networks.</aside>
+</section>
