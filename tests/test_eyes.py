@@ -144,3 +144,28 @@ def test_delta_combines_with_alpha():
             tr.add_window(t + i, logp(4.5), CALM, logp_delta=logp(36.0))
     assert on.state == CLOSED and off.state == OPEN
     assert not SPEC.use_delta                               # default: alpha alone (Fp1, 12-09)
+
+
+def test_start_check_flags_a_blinky_start_and_reset_takes_a_new_level():
+    tr = EyesTracker()
+    t = 1
+    for i in range(int(SPEC.settle_s)):
+        tr.add_window(t, logp(3.0), CALM)
+        t += 1
+    for i in range(int(SPEC.baseline_s) + 40):           # mostly blinks: 1 clean window in 3
+        blink = i % 3 != 0
+        tr.add_window(t, logp(6.0), SPEC.blink_ptp_uv * 2 if blink else CALM)
+        t += 1
+        if tr.baseline is not None:
+            break
+    assert tr.baseline is not None and tr.level_unsure      # level from a blinky stretch: flagged
+    assert math.isclose(tr.baseline, 6.0)
+    tr.reset()
+    assert tr.state == CALIBRATING and tr.baseline is None and not tr.level_unsure
+    feed(tr, t, int(SPEC.settle_s + SPEC.baseline_s) + 1, 3.0)                  # calm, eyes open
+    assert tr.state == OPEN and math.isclose(tr.baseline, 3.0) and not tr.level_unsure
+
+
+def test_calm_start_is_not_flagged():
+    tr, _ = calibrated(3.0)
+    assert not tr.level_unsure and tr.calib_clean == tr.calib_seen

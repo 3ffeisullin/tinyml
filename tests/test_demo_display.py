@@ -226,3 +226,36 @@ def test_top_toggles_red_off_green_on_and_stages_toggle():
     v.tone_button._observers.process("clicked", None)
     assert v.tone.enabled and v.tone_button.ax.get_facecolor() == green
     plt.close(fig)
+
+
+def test_reset_eyes_level_button():
+    import math
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import demo_display as dd
+
+    def win(t, amp, ptp=80.0):
+        lp = math.log10(amp * amp * 128.0)
+        return ("win", float(t), [lp + 1.0, 3.5, lp, 3.2, 3.6, 2.9], 0.1, ptp, 0.001, 0.0)
+
+    fig = plt.figure()
+    v = dd.LiveView(fig, "adc", tone=dd.EyesTone(play=None))
+    assert v.reset_button.label.get_text() == "Reset eyes level"
+    for t in range(1, 41):
+        v.on(win(t, 6.0 * 1.14))                              # a level taken too high
+    v.redraw()
+    assert v.panel.vals["alpha"].get_text() == "6.0 µV  (1.0×)"
+    v.reset_button._observers.process("clicked", None)
+    assert v.eyes.baseline is None and v.alpha_ref.baseline is None and v.reset_times == [40.0]
+    v.redraw()
+    assert "Keep eyes open and still" in v.panel.note.get_text()
+    for t in range(41, 81):
+        v.on(win(t, 3.0 * 1.14))
+    v.redraw()
+    assert v.panel.vals["alpha"].get_text() == "3.0 µV  (1.0×)"   # new level from the calm stretch
+    plt.close(fig)
+
+    fig = plt.figure()
+    assert dd.LiveView(fig, "fake").reset_button is None        # test source: no eyes, no reset
+    plt.close(fig)

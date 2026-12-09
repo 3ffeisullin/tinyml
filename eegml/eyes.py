@@ -37,15 +37,27 @@ class EyesTracker:
 
     def __init__(self, spec: config.EyesSpec = config.EYES):
         self.s = spec
+        self.reset()
+
+    def reset(self):
+        """Start over: take a new eyes-open level from the next windows (the screen's Reset eyes level button)."""
         self.t0 = None                       # board time of the first window
         self.base_vals = []
         self.baseline = None
-        self.recent = deque(maxlen=spec.smooth_n)   # (t_end, amplitude) of valid windows
+        self.recent = deque(maxlen=self.s.smooth_n)   # (t_end, amplitude) of valid windows
         self.state = CALIBRATING
         self.pending = None                  # candidate state and the time it first appeared
         self.pending_since = None
         self.ratio = None                    # last smoothed ratio to baseline (for display/logging)
         self.last_blink = None               # board time of the last blink-sized window
+        self.calib_seen = 0                  # windows after settle_s while the level was being taken...
+        self.calib_clean = 0                 # ...and how many of them were clean (start check)
+
+    @property
+    def level_unsure(self) -> bool:
+        """Start check: the eyes-open level came mostly from a blink- or movement-heavy stretch."""
+        return (self.baseline is not None and self.calib_seen > 0
+                and self.calib_clean / self.calib_seen < self.s.unsure_clean_frac)
 
     def calibration_left(self, t_end: float) -> float:
         """Seconds of baseline still to collect (an estimate while calibrating)."""
@@ -64,6 +76,9 @@ class EyesTracker:
         near_blink = self.last_blink is not None and t_end - self.last_blink <= self.s.blink_guard_s
         valid = (not bad) and not near_blink and math.isfinite(logp_alpha)
         if self.baseline is None:
+            if t_end - self.t0 >= self.s.settle_s:
+                self.calib_seen += 1
+                self.calib_clean += valid
             if valid and t_end - self.t0 >= self.s.settle_s:
                 self.base_vals.append(alpha_amplitude(logp_alpha))
                 self.recent.append((t_end, self.base_vals[-1]))    # so the first decision needs no refill

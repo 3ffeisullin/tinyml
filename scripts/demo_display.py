@@ -500,9 +500,13 @@ class LiveView:
         self.sub = fig.text(0.07, 0.915, f"Source: {src}", fontsize=10, color=INK2)
         self.show_eyes = eyes
         self.tone = tone if tone is not None else EyesTone()
-        self.oura_button = add_oura_button(fig, [0.30, 0.932, 0.15, 0.046])
+        self.reset_button = None
+        self.reset_times = []                        # board seconds of each Reset eyes level click
+        if eyes and source != "fake":
+            self.reset_button = add_action(fig, [0.195, 0.932, 0.125, 0.046], "Reset eyes level", self.reset_eyes)
+        self.oura_button = add_oura_button(fig, [0.33, 0.932, 0.14, 0.046])
         self.stages_on = True
-        self.stages_button = add_toggle(fig, [0.465, 0.932, 0.175, 0.046], "Sleep stages", True, self.toggle_stages)
+        self.stages_button = add_toggle(fig, [0.48, 0.932, 0.165, 0.046], "Sleep stages", True, self.toggle_stages)
         self.tone_button = None
         if eyes and source != "fake":
             self.tone_button = add_toggle(fig, [0.655, 0.932, 0.15, 0.046], "♪ Tone", False, self.tone.toggle)
@@ -588,6 +592,14 @@ class LiveView:
             # a little more room at the top only (Farid 12-09: flat lines looked clamped); about 6 % less
             # height for the data than the old +-0.3, so the lines keep almost all of their spread
             self.ax_pow.set_ylim(lo - 0.3, hi + 0.3 + 0.07 * (hi - lo))
+
+    def reset_eyes(self):
+        """Top-row action: take a new eyes-open level (sit still, eyes open, ~35 s)."""
+        self.eyes.reset()
+        self.alpha_ref.reset()
+        self.tone.update(False)
+        self.reset_times.append(self.last_t)
+        print(f"eyes-open level reset at board t={self.last_t:.0f} s")
 
     def toggle_tone(self):
         on = self.tone.toggle()
@@ -679,14 +691,18 @@ class LiveView:
         cur = w[-1]
         now = smooth[-1]
         alpha_note = ""
+        if self.source != "fake" and base is None:
+            left = self.alpha_ref.calibration_left(self.last_t)
+            alpha_note = f"Keep eyes open and still: the eyes-open alpha level is set in {left:.0f} s."
+        elif self.source != "fake" and self.alpha_ref.level_unsure:
+            alpha_note = ("Eyes-open level unsure (mostly blinks / movement while it was taken): "
+                          "sit still, eyes open, then press Reset eyes level.")
         if self.source == "fake":
             self.panel.set("alpha", f"{now:.1f} µV (test signal)" if np.isfinite(now) else "–")
         elif not np.isfinite(now):
             self.panel.set("alpha", "– (blink)")
         elif base is None:
-            left = self.alpha_ref.calibration_left(self.last_t)
             self.panel.set("alpha", f"{now:.1f} µV")
-            alpha_note = f"Keep eyes open: the eyes-open alpha level is set in {left:.0f} s."
         else:
             self.panel.set("alpha", f"{now:.1f} µV  ({now / base:.1f}×)")
         from eegml.quality import classify_window
@@ -781,19 +797,25 @@ def add_toggle(fig, rect, name, on, callback):
     return b
 
 
-def add_oura_button(fig, rect):
-    """'Display OURA data' button: opens the snapshot window. Keep the returned button referenced."""
+def add_action(fig, rect, label, action):
+    """A grey top-row action button (not a toggle). Errors are printed, never raised into the screen."""
     from matplotlib.widgets import Button
-    b = Button(fig.add_axes(rect), "Display OURA data", color=GRID, hovercolor="#d6d5d0")
+    b = Button(fig.add_axes(rect), label, color=GRID, hovercolor="#d6d5d0")
     b.label.set_fontsize(11)
 
     def clicked(_e):
         try:
-            open_oura_snapshot()
+            action()
         except Exception as exc:                     # never take the live screen down
-            print(f"Oura snapshot failed: {type(exc).__name__}: {exc}")
+            print(f"{label} failed: {type(exc).__name__}: {exc}")
+        fig.canvas.draw_idle()
     b.on_clicked(clicked)
     return b
+
+
+def add_oura_button(fig, rect):
+    """'Display OURA data' button: opens the snapshot window. Keep the returned button referenced."""
+    return add_action(fig, rect, "Display OURA data", open_oura_snapshot)
 
 
 def _break_gaps(ts, ys):
