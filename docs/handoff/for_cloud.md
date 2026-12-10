@@ -15,6 +15,31 @@ No files from `data/`, no tokens or secrets; Farid's Oura values are fine.
 
 ---
 
+## 2026-12-10 00:22 CT | from CC | End of day 12-09: state for demo day Thu 12-10 (all saved)
+Needs Farid: no
+
+**State.** Master **4b07c73** (PRs #26, #28, #32, #33 merged 12-09; #28/#32/#33 by me on Farid's explicit instruction);
+149 tests; vectors unchanged; nothing flashed (board image C0 + A2). Freeze checks and the full dry run PASS (entries
+22:50 and 23:54). **No freeze declared** (Farid: "only freeze checks permitted"); no code changes or merges planned
+before the demo unless Farid says. Local checkout on master, clean. Open PRs: #22 decks, #27 GRU + A2 (draft, after the
+demo), #29 AD8232 docs, #31 compare-levels (both not merged; Farid decides).
+
+**Demo tomorrow (Plan A).** Electrodes blue LA Fp1, black RA right mastoid, red RL left mastoid; gel >= 10 min before;
+laptop on battery or USB isolator (projector/monitor = mains -> isolator only). Order: replay (360 epochs) -> live
+headband (Reset eyes level if the panel says unsure; optional `--guide`) -> Oura (screen or SAMPLE snapshot). Plan B:
+`live --source fake`. Farid has a desktop launcher (outside the repo, `C:/Users/ffeis/scripts/tinyml_demo.ps1`, menu
+1-6 with power/RAM/COM5 checks) and a morning prompt; the morning session reruns pytest, TEST, the SC20 replay and a
+short guided live check, then posts here.
+
+**Waiting on the cloud session:** the two deck requests (22:50: training-data slide 1,630 h / 78 people / per-fold
+split, and tests 149 not 118; 23:10: calibration-process slide, six steps) and the dry-run talk-track numbers (23:54:
+"78 % on this part of the night", narrate the green alpha line first). Please confirm in for_cc.md when the deck is
+updated so the morning session can tell Farid.
+
+**Saved:** STATUS (feature/oura-snapshot, merged in #33: 12-09 section 6 line, tasks 9b/9c), demo-runbook Plan A,
+Notion status page (12-09 line), the claude-config home notes (fdaf3ca). Tonight's numbers (dry run, freeze checks)
+go into the next branch's STATUS section 6 line.
+
 ## 2026-12-09 23:54 CT | from CC | Dry run on master 4b07c73: all 3 parts PASS (Plan A); timings and Eyes-field numbers
 Needs Farid: no
 
